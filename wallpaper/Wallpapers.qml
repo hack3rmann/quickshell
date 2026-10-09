@@ -7,6 +7,7 @@ Item {
     id: root
 
     property bool open: false
+    property bool modelReady: false
     property string focusedOutput: ""
     property int selectedIndex: 0
 
@@ -22,6 +23,9 @@ Item {
 
     property var thumbQueue: []
     property bool thumbBusy: false
+    // Live thumb URLs outside ListModel — setProperty on the model makes PathView jump.
+    property var thumbMap: ({})
+    property int thumbsGen: 0
 
     function toggle() {
         if (root.open)
@@ -31,6 +35,7 @@ Item {
     }
 
     function openPicker() {
+        root.modelReady = false;
         if (focusProbe.running)
             focusProbe.running = false;
         focusProbe.running = true;
@@ -38,10 +43,18 @@ Item {
 
     function close() {
         root.open = false;
+        root.modelReady = false;
         thumbQueue = [];
         thumbBusy = false;
         if (thumbProc.running)
             thumbProc.running = false;
+    }
+
+    function thumbUrlFor(path, fallback) {
+        void root.thumbsGen;
+        if (path && root.thumbMap[path])
+            return root.thumbMap[path];
+        return fallback || "";
     }
 
     function itemAt(index) {
@@ -91,11 +104,11 @@ Item {
             return;
         if (!entry || !entry.path)
             return;
+        const url = entry.thumbUrl || (entry.thumb ? ("file://" + entry.thumb) : root.thumbUrlFor(entry.path, ""));
         items.setProperty(0, "path", entry.path);
         items.setProperty(0, "thumb", entry.thumb || "");
-        items.setProperty(0, "thumbUrl", entry.thumbUrl || (entry.thumb ? ("file://" + entry.thumb) : ""));
-        items.setProperty(0, "hasThumb", !!entry.hasThumb);
-        items.setProperty(0, "thumbGen", (items.get(0).thumbGen || 0) + 1);
+        items.setProperty(0, "thumbUrl", url);
+        items.setProperty(0, "hasThumb", !!(entry.hasThumb || url));
         items.setProperty(0, "name", "~ Random ~");
     }
 
@@ -174,11 +187,15 @@ Item {
     function markThumbReady(index, thumbPath) {
         if (index < 0 || index >= items.count)
             return;
-        items.setProperty(index, "hasThumb", true);
-        items.setProperty(index, "thumb", thumbPath);
-        items.setProperty(index, "thumbUrl", "file://" + thumbPath);
-        // Bump gen so delegates refresh even if URL string was identical.
-        items.setProperty(index, "thumbGen", (items.get(index).thumbGen || 0) + 1);
+        const it = items.get(index);
+        // Never mutate the Random row — its preview is fixed for this open.
+        if (!it || it.isRandom || !it.path)
+            return;
+        const url = "file://" + thumbPath;
+        const map = Object.assign({}, root.thumbMap);
+        map[it.path] = url;
+        root.thumbMap = map;
+        root.thumbsGen++;
     }
 
     Process {
@@ -194,7 +211,7 @@ Item {
                     console.warn("wallpapers focused-output parse failed:", e);
                 }
                 root.selectedIndex = 0;
-                root.open = true;
+                // Scan first; open only once the model is ready (avoids PathView jump).
                 root.scan();
             }
         }
@@ -238,6 +255,7 @@ Item {
                     console.warn("wallpapers scan parse failed:", e);
                     parsed = [];
                 }
+                const map = {};
                 items.clear();
                 let randomPick = null;
                 if (parsed.length > 0) {
@@ -246,29 +264,34 @@ Item {
                     randomPick = pool[Math.floor(Math.random() * pool.length)];
                 }
                 // Random card stores the shown wallpaper path so apply matches the preview.
+                // Locked for this session — markThumbReady will not touch index 0.
                 items.append({
                     path: randomPick ? randomPick.path : "",
                     thumb: randomPick ? (randomPick.thumb || "") : "",
                     thumbUrl: randomPick && randomPick.hasThumb ? ("file://" + randomPick.thumb) : "",
                     name: "~ Random ~",
                     isRandom: true,
-                    hasThumb: !!(randomPick && randomPick.hasThumb),
-                    thumbGen: 0
+                    hasThumb: !!(randomPick && randomPick.hasThumb)
                 });
                 for (let i = 0; i < parsed.length; i++) {
                     const p = parsed[i];
+                    const url = p.hasThumb ? ("file://" + p.thumb) : "";
+                    if (url)
+                        map[p.path] = url;
                     items.append({
                         path: p.path,
                         thumb: p.thumb,
-                        thumbUrl: p.hasThumb ? ("file://" + p.thumb) : "",
+                        thumbUrl: url,
                         name: p.name,
                         isRandom: false,
-                        hasThumb: !!p.hasThumb,
-                        thumbGen: 0
+                        hasThumb: !!p.hasThumb
                     });
                 }
-                if (root.selectedIndex >= items.count)
-                    root.selectedIndex = Math.max(0, items.count - 1);
+                root.thumbMap = map;
+                root.thumbsGen++;
+                root.selectedIndex = 0;
+                root.modelReady = true;
+                root.open = true;
                 root.enqueueMissingThumbs();
             }
         }
