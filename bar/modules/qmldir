@@ -21,3 +21,4 @@ KeyboardLayout 1.0 KeyboardLayout.qml
 PowerButton 1.0 PowerButton.qml
 PowerMenu 1.0 PowerMenu.qml
 PopupReveal 1.0 PopupReveal.qml
+MenuKeyGrab 1.0 MenuKeyGrab.qml

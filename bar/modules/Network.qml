@@ -59,8 +59,26 @@ Item {
                 return;
             if (popup.isOpen)
                 popup.close();
-            else
+            else {
+                // Closing BT first avoids two menus fighting the key grab.
+                BarMenus.setBtOpen(false, root.screenName);
                 popup.open();
+            }
+        }
+    }
+
+    Connections {
+        target: popup
+        function onIsOpenChanged() {
+            BarMenus.setWifiOpen(popup.isOpen, root.screenName);
+        }
+    }
+
+    Connections {
+        target: BarMenus
+        function onBtOpenChanged() {
+            if (BarMenus.btOpen && popup.isOpen)
+                popup.close();
         }
     }
 

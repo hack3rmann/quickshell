@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// IPC-driven toggles for bar popups (WiFi / Bluetooth) on the focused output.
+// IPC toggles + keyboard routing for bar WiFi/Bluetooth popups.
 Item {
     id: root
 
@@ -11,6 +11,14 @@ Item {
     property int wifiGen: 0
     property int btGen: 0
     property string pending: ""
+
+    property bool wifiOpen: false
+    property bool btOpen: false
+    readonly property bool anyOpen: wifiOpen || btOpen
+
+    // Bumped with keyAction so the open popup can handle navigation.
+    property int keyGen: 0
+    property string keyAction: ""
 
     function toggleWifi() {
         root.pending = "wifi";
@@ -26,6 +34,33 @@ Item {
         if (focusProbe.running)
             focusProbe.running = false;
         focusProbe.running = true;
+    }
+
+    function setWifiOpen(open, outputName) {
+        if (open) {
+            if (outputName)
+                root.focusedOutput = outputName;
+            root.btOpen = false;
+            root.wifiOpen = true;
+        } else if (!outputName || outputName === root.focusedOutput) {
+            root.wifiOpen = false;
+        }
+    }
+
+    function setBtOpen(open, outputName) {
+        if (open) {
+            if (outputName)
+                root.focusedOutput = outputName;
+            root.wifiOpen = false;
+            root.btOpen = true;
+        } else if (!outputName || outputName === root.focusedOutput) {
+            root.btOpen = false;
+        }
+    }
+
+    function emitKey(action) {
+        root.keyAction = action;
+        root.keyGen++;
     }
 
     Process {

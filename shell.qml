@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.launcher
 import qs.bar
+import qs.bar.modules
 import qs.notifications
 
 ShellRoot {
@@ -135,6 +136,17 @@ ShellRoot {
         Bar {
             required property var modelData
             screen: modelData
+        }
+    }
+
+    // Keyboard grab for WiFi/BT PopupWindows (ipc open has no seat serial).
+    Variants {
+        model: Quickshell.screens
+
+        MenuKeyGrab {
+            required property var modelData
+            screen: modelData
+            screenName: modelData.name
         }
     }
 }

@@ -232,45 +232,36 @@ PopupWindow {
             root.adapter.discovering = !root.adapter.discovering;
     }
 
-    Shortcut {
-        sequence: "Escape"
-        enabled: root.isOpen
-        onActivated: root.close()
-    }
-    Shortcut {
-        sequence: "J"
-        enabled: root.isOpen
-        onActivated: root.selectDown()
-    }
-    Shortcut {
-        sequence: "K"
-        enabled: root.isOpen
-        onActivated: root.selectUp()
-    }
-    Shortcut {
-        sequence: "Return"
-        enabled: root.isOpen
-        onActivated: root.activateFocused()
-    }
-    Shortcut {
-        sequence: "Enter"
-        enabled: root.isOpen
-        onActivated: root.activateFocused()
-    }
-    Shortcut {
-        sequence: "X"
-        enabled: root.isOpen
-        onActivated: root.dismissFocused()
-    }
-    Shortcut {
-        sequence: "O"
-        enabled: root.isOpen
-        onActivated: root.togglePower()
-    }
-    Shortcut {
-        sequence: "S"
-        enabled: root.isOpen
-        onActivated: root.toggleScan()
+    // Keys arrive via MenuKeyGrab (layer-shell Exclusive) → BarMenus.emitKey.
+    Connections {
+        target: BarMenus
+        function onKeyGenChanged() {
+            if (!root.isOpen || !BarMenus.btOpen)
+                return;
+            switch (BarMenus.keyAction) {
+            case "escape":
+                root.close();
+                break;
+            case "down":
+                root.selectDown();
+                break;
+            case "up":
+                root.selectUp();
+                break;
+            case "activate":
+                root.activateFocused();
+                break;
+            case "dismiss":
+                root.dismissFocused();
+                break;
+            case "power":
+                root.togglePower();
+                break;
+            case "scan":
+                root.toggleScan();
+                break;
+            }
+        }
     }
 
     PopupReveal {

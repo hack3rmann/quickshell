@@ -41,8 +41,25 @@ Item {
                 return;
             if (popup.isOpen)
                 popup.close();
-            else
+            else {
+                BarMenus.setWifiOpen(false, root.screenName);
                 popup.open();
+            }
+        }
+    }
+
+    Connections {
+        target: popup
+        function onIsOpenChanged() {
+            BarMenus.setBtOpen(popup.isOpen, root.screenName);
+        }
+    }
+
+    Connections {
+        target: BarMenus
+        function onWifiOpenChanged() {
+            if (BarMenus.wifiOpen && popup.isOpen)
+                popup.close();
         }
     }
 
