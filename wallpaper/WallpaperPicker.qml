@@ -196,10 +196,24 @@ PanelWindow {
                 width: parent.width
                 height: root.bandHeight
 
-                // Swallow clicks on the band so dim MouseArea doesn't close when interacting.
+                // Swallow empty-band clicks so dim MouseArea doesn't close when interacting.
                 MouseArea {
                     anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
                     onClicked: {}
+                }
+
+                // Mouse wheel steps the ring (same as Left/Right).
+                WheelHandler {
+                    enabled: root.opened
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: event => {
+                        if (event.angleDelta.y < 0 || event.angleDelta.x < 0)
+                            root.step(1);
+                        else if (event.angleDelta.y > 0 || event.angleDelta.x > 0)
+                            root.step(-1);
+                        event.accepted = true;
+                    }
                 }
 
                 PathView {
@@ -263,10 +277,10 @@ PanelWindow {
                             thumbUrl: del.isRandom ? del.thumbUrl : Wallpapers.thumbUrlFor(del.path, del.thumbUrl)
                             isRandom: del.isRandom
                             selected: PathView.isCurrentItem
-                            onClicked: {
+                            onActivated: allMonitors => {
                                 Wallpapers.selectedIndex = del.index;
                                 pathView.currentIndex = del.index;
-                                Wallpapers.apply(del.index, false);
+                                Wallpapers.apply(del.index, allMonitors);
                             }
                         }
                     }

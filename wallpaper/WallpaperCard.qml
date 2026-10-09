@@ -9,7 +9,8 @@ Item {
     property bool isRandom: false
     property real skew: 0.32
 
-    signal clicked
+    // allMonitors: true = plain click / Enter; false = Shift+click / Shift+Enter.
+    signal activated(bool allMonitors)
 
     readonly property real cardW: width
     readonly property real cardH: height
@@ -74,7 +75,11 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.clicked()
+            acceptedButtons: Qt.LeftButton
+            onClicked: mouse => {
+                const allMonitors = !(mouse.modifiers & Qt.ShiftModifier);
+                root.activated(allMonitors);
+            }
         }
     }
 }
