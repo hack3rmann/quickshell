@@ -30,7 +30,8 @@ PopupWindow {
 
     color: "transparent"
     visible: false
-    grabFocus: true
+    // Keyboard comes from MenuKeyGrab; popup grab would steal keys and drop them.
+    grabFocus: false
 
     anchor.item: root.anchorItem
     anchor.edges: Edges.Bottom | Edges.Left
@@ -181,13 +182,13 @@ PopupWindow {
             root.wifiDevice.scannerEnabled = !root.wifiDevice.scannerEnabled;
     }
 
-    // Keys arrive via MenuKeyGrab (layer-shell Exclusive) → BarMenus.emitKey.
+    // Keys arrive via MenuKeyGrab → BarMenus.wifiKey.
     Connections {
         target: BarMenus
-        function onKeyGenChanged() {
-            if (!root.isOpen || !BarMenus.wifiOpen)
+        function onWifiKey(action) {
+            if (!root.isOpen)
                 return;
-            switch (BarMenus.keyAction) {
+            switch (action) {
             case "escape":
                 root.close();
                 break;

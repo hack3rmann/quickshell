@@ -19,7 +19,8 @@ PopupWindow {
 
     color: "transparent"
     visible: false
-    grabFocus: true
+    // Keyboard comes from MenuKeyGrab; popup grab would steal keys and drop them.
+    grabFocus: false
 
     anchor.item: root.anchorItem
     anchor.edges: Edges.Bottom | Edges.Left
@@ -232,13 +233,13 @@ PopupWindow {
             root.adapter.discovering = !root.adapter.discovering;
     }
 
-    // Keys arrive via MenuKeyGrab (layer-shell Exclusive) → BarMenus.emitKey.
+    // Keys arrive via MenuKeyGrab → BarMenus.btKey.
     Connections {
         target: BarMenus
-        function onKeyGenChanged() {
-            if (!root.isOpen || !BarMenus.btOpen)
+        function onBtKey(action) {
+            if (!root.isOpen)
                 return;
-            switch (BarMenus.keyAction) {
+            switch (action) {
             case "escape":
                 root.close();
                 break;

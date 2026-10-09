@@ -16,9 +16,8 @@ Item {
     property bool btOpen: false
     readonly property bool anyOpen: wifiOpen || btOpen
 
-    // Bumped with keyAction so the open popup can handle navigation.
-    property int keyGen: 0
-    property string keyAction: ""
+    signal wifiKey(string action)
+    signal btKey(string action)
 
     function toggleWifi() {
         root.pending = "wifi";
@@ -59,8 +58,10 @@ Item {
     }
 
     function emitKey(action) {
-        root.keyAction = action;
-        root.keyGen++;
+        if (root.wifiOpen)
+            root.wifiKey(action);
+        else if (root.btOpen)
+            root.btKey(action);
     }
 
     Process {
