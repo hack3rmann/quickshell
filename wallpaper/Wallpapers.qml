@@ -129,6 +129,8 @@ Item {
         root.setRandomPreview(root.pickRandomWallpaper());
     }
 
+    readonly property string wallustScript: Quickshell.env("HOME") + "/dotfiles/scripts/perl/WallustWallpaper.pm"
+
     function apply(index, allMonitors) {
         const path = root.resolvePath(index);
         if (!path)
@@ -142,6 +144,8 @@ Item {
             else
                 Quickshell.execDetached(["waywe", "show", path]);
         }
+        // Fire-and-forget: regenerate niri border gradient from this wallpaper.
+        Quickshell.execDetached([root.wallustScript, path]);
         root.close();
     }
 
