@@ -283,22 +283,22 @@ PanelWindow {
     Shortcut {
         sequence: "Return"
         enabled: root.opened
-        onActivated: root.applyFocused(false)
+        onActivated: root.applyFocused(true)
     }
     Shortcut {
         sequence: "Enter"
         enabled: root.opened
-        onActivated: root.applyFocused(false)
+        onActivated: root.applyFocused(true)
     }
     Shortcut {
         sequence: "Shift+Return"
         enabled: root.opened
-        onActivated: root.applyFocused(true)
+        onActivated: root.applyFocused(false)
     }
     Shortcut {
         sequence: "Shift+Enter"
         enabled: root.opened
-        onActivated: root.applyFocused(true)
+        onActivated: root.applyFocused(false)
     }
     Shortcut {
         sequence: "R"
