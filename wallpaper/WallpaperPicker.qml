@@ -11,12 +11,19 @@ PanelWindow {
 
     signal closeRequested
 
-    readonly property real bandHeight: Math.round(height * 0.4)
-    readonly property real cardHeight: Math.round(bandHeight * 0.72)
+    readonly property real bandHeight: Math.round(height * 0.48)
+    readonly property real cardHeight: Math.round(bandHeight * 0.58)
     // Pitch = card width so PathView centers sit flush (no gap between cards).
     readonly property real cardWidth: Math.round(cardHeight * 0.62)
     readonly property real cardSkew: 0.32
     readonly property real cardPitch: cardWidth
+    readonly property real selectedScale: 1.55
+    readonly property string selectedName: {
+        if (!opened || Wallpapers.count <= 0)
+            return "";
+        const item = Wallpapers.itemAt(Wallpapers.selectedIndex);
+        return item ? (item.name || "") : "";
+    }
 
     anchors {
         left: true
@@ -131,86 +138,107 @@ PanelWindow {
             }
         }
 
-        // Full-width ring band.
-        Item {
-            id: band
+        // Full-width ring band + caption under the focused card.
+        Column {
+            id: bandCol
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            height: root.bandHeight
+            spacing: Math.round(14 * Theme.uiScale / 1.5)
 
-            // Swallow clicks on the band so dim MouseArea doesn't close when interacting.
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {}
+            Item {
+                id: band
+                width: parent.width
+                height: root.bandHeight
+
+                // Swallow clicks on the band so dim MouseArea doesn't close when interacting.
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {}
+                }
+
+                PathView {
+                    id: pathView
+                    anchors.fill: parent
+                    clip: false
+                    model: Wallpapers.model
+                    // Enough items to cover the strip; spacing follows delegate width (= pitch).
+                    pathItemCount: Math.max(5, Math.ceil(width / root.cardPitch) + 2)
+                    preferredHighlightBegin: 0.5
+                    preferredHighlightEnd: 0.5
+                    highlightRangeMode: PathView.StrictlyEnforceRange
+                    snapMode: PathView.SnapToItem
+                    interactive: false
+                    focus: false
+
+                    path: Path {
+                        // Length = pitch * pathItemCount so adjacent card centers are one pitch apart.
+                        startX: pathView.width * 0.5 - root.cardPitch * pathView.pathItemCount * 0.5
+                        startY: pathView.height * 0.5
+                        PathLine {
+                            x: pathView.width * 0.5 + root.cardPitch * pathView.pathItemCount * 0.5
+                            y: pathView.height * 0.5
+                        }
+                    }
+
+                    onCurrentIndexChanged: {
+                        if (root.opened && Wallpapers.selectedIndex !== currentIndex)
+                            Wallpapers.selectedIndex = currentIndex;
+                    }
+
+                    delegate: Item {
+                        id: del
+                        required property int index
+                        required property string thumbUrl
+                        required property string name
+                        required property bool isRandom
+                        required property int thumbGen
+
+                        // Width is the pitch — PathView places centers this far apart (no gap).
+                        width: root.cardPitch
+                        height: root.cardHeight
+                        z: PathView.isCurrentItem ? 10 : 1
+                        scale: PathView.isCurrentItem ? root.selectedScale : 1.0
+                        opacity: 1
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.animNormal
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        WallpaperCard {
+                            anchors.centerIn: parent
+                            width: root.cardWidth
+                            height: root.cardHeight
+                            skew: root.cardSkew
+                            thumbUrl: del.thumbUrl
+                            isRandom: del.isRandom
+                            selected: PathView.isCurrentItem
+                            onClicked: {
+                                Wallpapers.selectedIndex = del.index;
+                                pathView.currentIndex = del.index;
+                                Wallpapers.apply(del.index, false);
+                            }
+                        }
+                    }
+                }
             }
 
-            PathView {
-                id: pathView
-                anchors.fill: parent
-                model: Wallpapers.model
-                // Enough items to cover the strip; spacing follows delegate width (= pitch).
-                pathItemCount: Math.max(5, Math.ceil(width / root.cardPitch) + 2)
-                preferredHighlightBegin: 0.5
-                preferredHighlightEnd: 0.5
-                highlightRangeMode: PathView.StrictlyEnforceRange
-                snapMode: PathView.SnapToItem
-                interactive: false
-                focus: false
-
-                path: Path {
-                    // Length = pitch * pathItemCount so adjacent card centers are one pitch apart.
-                    startX: pathView.width * 0.5 - root.cardPitch * pathView.pathItemCount * 0.5
-                    startY: pathView.height * 0.42
-                    PathLine {
-                        x: pathView.width * 0.5 + root.cardPitch * pathView.pathItemCount * 0.5
-                        y: pathView.height * 0.42
-                    }
-                }
-
-                onCurrentIndexChanged: {
-                    if (root.opened && Wallpapers.selectedIndex !== currentIndex)
-                        Wallpapers.selectedIndex = currentIndex;
-                }
-
-                delegate: Item {
-                    id: del
-                    required property int index
-                    required property string thumbUrl
-                    required property string name
-                    required property bool isRandom
-                    required property int thumbGen
-
-                    // Width is the pitch — PathView places centers this far apart (no gap).
-                    width: root.cardPitch
-                    height: root.cardHeight
-                    z: PathView.isCurrentItem ? 10 : 1
-                    scale: PathView.isCurrentItem ? 1.08 : 1.0
-                    opacity: 1
-
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: Theme.animNormal
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
-                    WallpaperCard {
-                        anchors.centerIn: parent
-                        width: root.cardWidth
-                        height: root.cardHeight
-                        skew: root.cardSkew
-                        thumbUrl: del.thumbUrl
-                        label: del.name
-                        isRandom: del.isRandom
-                        selected: PathView.isCurrentItem
-                        onClicked: {
-                            Wallpapers.selectedIndex = del.index;
-                            pathView.currentIndex = del.index;
-                            Wallpapers.apply(del.index, false);
-                        }
-                    }
-                }
+            Text {
+                id: caption
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width * 0.6, Math.round(520 * Theme.uiScale / 1.5))
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideMiddle
+                visible: root.opened && root.selectedName.length > 0
+                text: root.selectedName
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pointSize: Theme.fontPointSize * 1.15
+                font.bold: true
+                opacity: 1
             }
         }
     }

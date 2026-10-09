@@ -5,7 +5,6 @@ Item {
     id: root
 
     property string thumbUrl: ""
-    property string label: ""
     property bool selected: false
     property bool isRandom: false
     property real skew: 0.32
@@ -23,9 +22,7 @@ Item {
 
     Item {
         id: skewBox
-        anchors.centerIn: parent
-        width: root.cardW
-        height: root.cardH
+        anchors.fill: parent
         clip: true
         transform: Matrix4x4 {
             matrix: root.skewMatrix
@@ -55,7 +52,6 @@ Item {
                 asynchronous: true
                 cache: true
                 smooth: true
-                // Fully opaque samples — no multiply-through.
                 opacity: 1
             }
 
@@ -75,7 +71,6 @@ Item {
             }
         }
 
-        // Selected ring only — no translucent wash over the photo.
         Rectangle {
             anchors.fill: parent
             color: "transparent"
@@ -88,21 +83,5 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: root.clicked()
         }
-    }
-
-    Text {
-        id: nameLabel
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.bottom
-        anchors.topMargin: Math.round(8 * Theme.uiScale / 1.5)
-        width: root.cardW * 1.2
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideMiddle
-        visible: root.selected && root.label.length > 0
-        text: root.label
-        color: Theme.text
-        font.family: Theme.fontFamily
-        font.pointSize: Theme.fontPointSize * 0.9
-        font.bold: true
     }
 }
