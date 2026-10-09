@@ -18,7 +18,19 @@ Item {
 
     readonly property string titleText: TitleRewrite.rewrite(Niri.focusedAppId, Niri.focusedTitle)
 
-    readonly property real titleNatural: label.implicitWidth + Theme.modulePadH * 2
+    // Measure full text separately — label.implicitWidth with ElideRight+width set
+    // feedback-loops and can lock short titles (e.g. Cyrillic "Катя") as "Ка...".
+    TextMetrics {
+        id: titleMetrics
+        font.family: Theme.fontFamily
+        font.pointSize: Theme.fontPointSize
+        font.hintingPreference: Font.PreferNoHinting
+        font.kerning: false
+        font.bold: true
+        text: root.titleText
+    }
+
+    readonly property real titleNatural: Math.ceil(titleMetrics.advanceWidth) + Theme.modulePadH * 2
     readonly property real trayNatural: trayRow.implicitWidth + (trayRow.implicitWidth > 0 ? Theme.spacing : 0)
     readonly property real combinedNatural: (revealTray ? trayNatural : 0) + (hasTitle ? titleNatural : 0)
 
@@ -167,12 +179,15 @@ Item {
         Item {
             id: titleSlot
             height: Theme.barHeight
+            readonly property real remaining: {
+                if (!Number.isFinite(root.maxWidth))
+                    return root.titleNatural;
+                return Math.max(0, root.maxWidth - traySlot.width);
+            }
+            readonly property bool needsElide: root.hasTitle && root.titleNatural > remaining + 0.5
             width: {
                 if (!root.hasTitle)
                     return 0;
-                const remaining = Number.isFinite(root.maxWidth)
-                    ? Math.max(0, root.maxWidth - traySlot.width)
-                    : root.titleNatural;
                 return Math.min(root.titleNatural, remaining);
             }
             clip: true
@@ -189,9 +204,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: Theme.modulePadH
-                width: Math.max(0, parent.width - Theme.modulePadH * 2)
+                // Only constrain width when eliding — otherwise implicit size wins
+                // and Qt won't ellipsize a string that fully fits.
+                width: titleSlot.needsElide ? Math.max(0, parent.width - Theme.modulePadH * 2) : undefined
                 horizontalAlignment: Text.AlignLeft
-                elide: Text.ElideRight
+                elide: titleSlot.needsElide ? Text.ElideRight : Text.ElideNone
                 text: root.titleText
                 color: Theme.text
             }
