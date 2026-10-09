@@ -136,13 +136,13 @@ Item {
         if (!path)
             return;
         if (allMonitors) {
-            Quickshell.execDetached(["waywe", "show", path]);
+            Quickshell.execDetached(["waywe", "show", path, "--dont-wait"]);
         } else {
             const mon = root.focusedOutput;
             if (mon)
-                Quickshell.execDetached(["waywe", "show", path, "--monitor", mon]);
+                Quickshell.execDetached(["waywe", "show", path, "--monitor", mon, "--dont-wait"]);
             else
-                Quickshell.execDetached(["waywe", "show", path]);
+                Quickshell.execDetached(["waywe", "show", path, "--dont-wait"]);
         }
         // Fire-and-forget: regenerate niri border gradient from this wallpaper.
         Quickshell.execDetached([root.wallustScript, path]);
