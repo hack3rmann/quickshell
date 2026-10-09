@@ -76,3 +76,8 @@ PopupWindow {
 | Tray context menus | `bar/modules/TrayMenu.qml` |
 
 When adding a new blurred popup, copy this pattern — do not point `Region.item` at anything inside `PopupReveal`.
+
+## Xray (niri)
+
+Blur shape is requested by Quickshell (`BackgroundEffect`); **xray** is a niri compositor choice.
+Crystal Clear disables wallpaper-only xray for all `quickshell-*` layers and their bar popups in `.config/niri/config.kdl` (`background-effect { xray false }`). Keep that rule when adding new namespaces.
