@@ -1,0 +1,4 @@
+module wallpaper
+singleton Wallpapers 1.0 Wallpapers.qml
+WallpaperPicker 1.0 WallpaperPicker.qml
+WallpaperCard 1.0 WallpaperCard.qml

@@ -6,6 +6,7 @@ import qs.launcher
 import qs.bar
 import qs.bar.modules
 import qs.notifications
+import qs.wallpaper
 
 ShellRoot {
     id: shell
@@ -95,6 +96,22 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "wallpaper"
+
+        function toggle(): void {
+            Wallpapers.toggle();
+        }
+
+        function open(): void {
+            Wallpapers.openPicker();
+        }
+
+        function close(): void {
+            Wallpapers.close();
+        }
+    }
+
     // One launcher surface per screen (blur stays attached when switching outputs).
     Variants {
         model: Quickshell.screens
@@ -104,6 +121,18 @@ ShellRoot {
             screen: modelData
             opened: shell.launcherOpen && modelData.name === shell.focusedOutput
             onCloseRequested: shell.closeLauncher()
+        }
+    }
+
+    // Wallpaper parallelogram ring on the focused output.
+    Variants {
+        model: Quickshell.screens
+
+        WallpaperPicker {
+            required property var modelData
+            screen: modelData
+            opened: Wallpapers.open && modelData.name === Wallpapers.focusedOutput
+            onCloseRequested: Wallpapers.close()
         }
     }
 
