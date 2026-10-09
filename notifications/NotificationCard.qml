@@ -22,9 +22,9 @@ Rectangle {
 
     radius: Theme.radius
     color: Theme.panelBg
-    // Focus is border-only — no scale (clips in the center list) and no fill wash.
-    border.width: focused ? Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5)) : Theme.borderWidth
-    border.color: focused ? Theme.text : Theme.panelBorder
+    // Border only while keyboard-focused in the center (toasts stay borderless).
+    border.width: focused ? Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5)) : 0
+    border.color: focused ? Theme.text : "transparent"
     clip: true
     // Hover scale only on compact toasts; center cards stay put so borders aren't cropped.
     scale: compact && hover.containsMouse ? 1.015 : 1.0
