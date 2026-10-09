@@ -6,7 +6,7 @@ import qs.bar
 Item {
     id: root
 
-    readonly property int barCount: 15
+    readonly property int barCount: 16
     readonly property real barWidth: 2.5 * Theme.uiScale
     readonly property real barGap: 1.5 * Theme.uiScale
     readonly property real fullWidth: row.implicitWidth + Theme.modulePadH
@@ -29,7 +29,7 @@ Item {
     visible: reveal > 0.01
 
     // 0–7 levels from cava (via WaybarCava ▁▂▃▄▅▆▇█ mapping).
-    property var levels: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    property var levels: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
     function levelsSilent(lv) {
         for (let i = 0; i < lv.length; i++) {
