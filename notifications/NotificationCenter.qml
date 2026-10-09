@@ -12,6 +12,8 @@ PanelWindow {
     // -1 = nothing keyboard-focused yet
     property int focusIndex: -1
     property int actionIndex: -1
+    // Card under the pointer (temporary highlight; does not stick after leave).
+    property int hoverIndex: -1
 
     signal closeRequested
 
@@ -85,6 +87,7 @@ PanelWindow {
     function resetFocus() {
         root.focusIndex = -1;
         root.actionIndex = -1;
+        root.hoverIndex = -1;
     }
 
     function clampFocus() {
@@ -95,28 +98,40 @@ PanelWindow {
         }
         if (root.focusIndex >= n)
             root.focusIndex = n - 1;
+        if (root.hoverIndex >= n)
+            root.hoverIndex = -1;
         root.clampActionFocus();
     }
 
+    // Prefer keyboard selection; fall back to the hovered card for mouse-driven H/L/X.
+    function activeIndex() {
+        if (root.focusIndex >= 0 && root.focusIndex < root.notifCount)
+            return root.focusIndex;
+        if (root.hoverIndex >= 0 && root.hoverIndex < root.notifCount)
+            return root.hoverIndex;
+        return -1;
+    }
+
     function clampActionFocus() {
-        const count = root.focusedActionCount();
+        const count = root.activeActionCount();
         if (count <= 0 || root.actionIndex >= count)
             root.actionIndex = -1;
     }
 
-    function focusedActionCount() {
-        if (root.focusIndex < 0 || root.focusIndex >= root.notifCount)
+    function activeActionCount() {
+        const idx = root.activeIndex();
+        if (idx < 0)
             return 0;
-        const n = root.notifList[root.focusIndex];
+        const n = root.notifList[idx];
         if (!n || !n.actions)
             return 0;
         return n.actions.length || 0;
     }
 
-    function ensureFocusedVisible() {
-        if (root.focusIndex < 0)
+    function ensureIndexVisible(idx) {
+        if (idx < 0)
             return;
-        const item = listRepeater.itemAt(root.focusIndex);
+        const item = listRepeater.itemAt(idx);
         if (!item)
             return;
         const top = item.y;
@@ -136,7 +151,7 @@ PanelWindow {
         else
             root.focusIndex = Math.min(n - 1, root.focusIndex + 1);
         root.actionIndex = -1;
-        root.ensureFocusedVisible();
+        root.ensureIndexVisible(root.focusIndex);
     }
 
     function selectUp() {
@@ -148,11 +163,11 @@ PanelWindow {
         else
             root.focusIndex = Math.max(0, root.focusIndex - 1);
         root.actionIndex = -1;
-        root.ensureFocusedVisible();
+        root.ensureIndexVisible(root.focusIndex);
     }
 
     function selectActionRight() {
-        const count = root.focusedActionCount();
+        const count = root.activeActionCount();
         if (count <= 0)
             return;
         if (root.actionIndex < 0)
@@ -162,7 +177,7 @@ PanelWindow {
     }
 
     function selectActionLeft() {
-        const count = root.focusedActionCount();
+        const count = root.activeActionCount();
         if (count <= 0)
             return;
         if (root.actionIndex < 0)
@@ -172,17 +187,21 @@ PanelWindow {
     }
 
     function activateFocusedAction() {
-        if (root.focusIndex < 0 || root.actionIndex < 0)
+        if (root.actionIndex < 0)
             return;
-        const card = listRepeater.itemAt(root.focusIndex);
+        const idx = root.activeIndex();
+        if (idx < 0)
+            return;
+        const card = listRepeater.itemAt(idx);
         if (card && card.invokeFocusedAction)
             card.invokeFocusedAction();
     }
 
     function dismissFocused() {
-        if (root.focusIndex < 0 || root.focusIndex >= root.notifCount)
+        const idx = root.activeIndex();
+        if (idx < 0)
             return;
-        const n = root.notifList[root.focusIndex];
+        const n = root.notifList[idx];
         if (!n)
             return;
         try {
@@ -545,11 +564,11 @@ PanelWindow {
                             notification: modelData
                             compact: false
                             focused: root.focusIndex === index
-                            focusedActionIndex: focused ? root.actionIndex : -1
-                            onFocusRequested: {
-                                root.focusIndex = index;
-                                root.actionIndex = -1;
-                                root.ensureFocusedVisible();
+                            focusedActionIndex: root.activeIndex() === index ? root.actionIndex : -1
+                            onHoverEntered: root.hoverIndex = index
+                            onHoverExited: {
+                                if (root.hoverIndex === index)
+                                    root.hoverIndex = -1;
                             }
                             onDismissRequested: {
                                 try {

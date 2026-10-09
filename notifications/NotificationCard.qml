@@ -12,7 +12,8 @@ Rectangle {
     property int focusedActionIndex: -1
     signal dismissRequested
     signal closeRequested
-    signal focusRequested
+    signal hoverEntered
+    signal hoverExited
 
     readonly property real cardPad: compact ? Math.max(6, Math.round(Theme.menuPad * 0.7)) : Theme.menuPad
     readonly property real iconSize: Math.round((compact ? 18 : 24) * Theme.uiScale / 1.5)
@@ -20,7 +21,8 @@ Rectangle {
     readonly property real actionHeight: compact ? Math.round(22 * Theme.uiScale / 1.5) : Theme.menuRowHeight
     readonly property bool hasActions: !!(notification && notification.actions && notification.actions.length)
     readonly property int actionCount: hasActions ? notification.actions.length : 0
-    readonly property bool showFocusRing: !compact && (focused || hover.containsMouse)
+    // Center ring while hovered or keyboard-selected; clears when neither.
+    readonly property bool showFocusRing: !compact && (focused || hover.hovered)
 
     radius: Theme.radius
     color: Theme.panelBg
@@ -41,7 +43,7 @@ Rectangle {
     }
     clip: true
     // Hover scale only on compact toasts; center cards stay put so borders aren't cropped.
-    scale: compact && hover.containsMouse ? 1.015 : 1.0
+    scale: compact && toastHover.hovered ? 1.015 : 1.0
     transformOrigin: Item.Center
 
     Behavior on border.color {
@@ -70,12 +72,19 @@ Rectangle {
 
     HoverHandler {
         id: hover
+        enabled: !root.compact
+        onHoveredChanged: {
+            if (hovered)
+                root.hoverEntered();
+            else
+                root.hoverExited();
+        }
     }
 
-    TapHandler {
-        enabled: !root.compact
-        acceptedButtons: Qt.LeftButton
-        onTapped: root.focusRequested()
+    // Toasts still track hover for scale/fill.
+    HoverHandler {
+        id: toastHover
+        enabled: root.compact
     }
 
     // Fill wash only on toast hover — center uses the border ring.
@@ -83,7 +92,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: Theme.selectBg
-        opacity: root.compact && hover.containsMouse ? 1 : 0
+        opacity: root.compact && toastHover.hovered ? 1 : 0
         z: -1
 
         Behavior on opacity {
@@ -224,7 +233,7 @@ Rectangle {
             notification: root.notification
             cardPad: root.cardPad
             actionHeight: root.actionHeight
-            focusedIndex: root.focused ? root.focusedActionIndex : -1
+            focusedIndex: root.focusedActionIndex
             onInvoked: root.closeRequested()
         }
     }
