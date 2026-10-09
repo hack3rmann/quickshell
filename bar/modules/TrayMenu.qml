@@ -22,9 +22,10 @@ PopupWindow {
     anchor.adjustment: PopupAdjustment.All
     anchor.margins.bottom: -Theme.popupGap
 
-    implicitWidth: reveal.implicitWidth
-    implicitHeight: reveal.implicitHeight
+    implicitWidth: blurPad.width
+    implicitHeight: blurPad.height
 
+    // Binding only — never assign BackgroundEffect.blurRegion in JS.
     BackgroundEffect.blurRegion: {
         if (!root.blurActive)
             return null;
@@ -34,7 +35,8 @@ PopupWindow {
 
     Region {
         id: blurRegion
-        item: frame
+        // Blur the unscaled pad — PopupReveal scale would otherwise shrink/misalign the region.
+        item: blurPad
         radius: Theme.radius
     }
 
@@ -85,32 +87,47 @@ PopupWindow {
         }
     }
 
-    PopupReveal {
-        id: reveal
+    Item {
+        id: blurPad
         width: frame.implicitWidth
         height: frame.implicitHeight
-        implicitWidth: width
-        implicitHeight: height
 
-        Rectangle {
-            id: frame
-            implicitWidth: list.menuWidth + Theme.menuPad * 2
-            implicitHeight: Math.max(list.implicitHeight, Theme.menuRowHeight) + Theme.menuPad * 2
-            width: implicitWidth
-            height: implicitHeight
-            radius: Theme.radius
-            color: Theme.panelBg
-            border.width: Theme.borderWidth
-            border.color: Theme.panelBorder
-            clip: true
+        onWidthChanged: {
+            if (root.blurActive)
+                root.blurGen++;
+        }
+        onHeightChanged: {
+            if (root.blurActive)
+                root.blurGen++;
+        }
 
-            TrayMenuList {
-                id: list
-                x: Theme.menuPad
-                y: Theme.menuPad
-                width: list.menuWidth
-                menuHandle: root.menu
-                onActivated: root.close()
+        PopupReveal {
+            id: reveal
+            width: parent.width
+            height: parent.height
+            implicitWidth: width
+            implicitHeight: height
+
+            Rectangle {
+                id: frame
+                implicitWidth: list.menuWidth + Theme.menuPad * 2
+                implicitHeight: Math.max(list.implicitHeight, Theme.menuRowHeight) + Theme.menuPad * 2
+                width: implicitWidth
+                height: implicitHeight
+                radius: Theme.radius
+                color: Theme.panelBg
+                border.width: Theme.borderWidth
+                border.color: Theme.panelBorder
+                clip: true
+
+                TrayMenuList {
+                    id: list
+                    x: Theme.menuPad
+                    y: Theme.menuPad
+                    width: list.menuWidth
+                    menuHandle: root.menu
+                    onActivated: root.close()
+                }
             }
         }
     }
