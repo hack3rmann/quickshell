@@ -11,8 +11,10 @@ Item {
 
     readonly property bool hasTitle: !!(Niri.focusedTitle || Niri.focusedAppId)
     readonly property bool hasTray: SystemTray.items.values.length > 0
-    readonly property bool revealTray: (hover.hovered || menuOpen) && hasTray
+    // Hover can stick true across popup grab — latch it ourselves and drop on menu close.
+    property bool pointerInTitle: false
     property int menuOpen: 0
+    readonly property bool revealTray: hasTray && (menuOpen > 0 || pointerInTitle)
 
     readonly property string titleText: TitleRewrite.rewrite(Niri.focusedAppId, Niri.focusedTitle)
 
@@ -32,6 +34,19 @@ Item {
 
     HoverHandler {
         id: hover
+        onHoveredChanged: {
+            if (hovered)
+                root.pointerInTitle = true;
+            else
+                root.pointerInTitle = false;
+        }
+    }
+
+    onMenuOpenChanged: {
+        // After the last tray menu closes, require a fresh hover enter.
+        // HoverHandler often stays hovered after the popup steals the pointer.
+        if (menuOpen <= 0)
+            root.pointerInTitle = false;
     }
 
     Behavior on implicitWidth {

@@ -58,6 +58,16 @@ PopupWindow {
         closeTimer.restart();
     }
 
+    // Outside click / grab loss can hide the popup without going through close().
+    onVisibleChanged: {
+        if (visible)
+            return;
+        closeTimer.stop();
+        if (root.isOpen)
+            root.isOpen = false;
+        root.blurActive = false;
+    }
+
     Timer {
         id: closeTimer
         interval: Theme.animPopup
