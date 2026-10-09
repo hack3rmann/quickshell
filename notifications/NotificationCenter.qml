@@ -179,6 +179,17 @@ PanelWindow {
             card.invokeFocusedAction();
     }
 
+    function dismissFocused() {
+        if (root.focusIndex < 0 || root.focusIndex >= root.notifCount)
+            return;
+        const n = root.notifList[root.focusIndex];
+        if (!n)
+            return;
+        try {
+            n.dismiss();
+        } catch (e) {}
+    }
+
     function syncCenterHeight() {
         Notifs.centerPanelHeight = panel.height;
     }
@@ -253,6 +264,12 @@ PanelWindow {
         sequence: "Enter"
         enabled: root.opened
         onActivated: root.activateFocusedAction()
+    }
+
+    Shortcut {
+        sequence: "X"
+        enabled: root.opened
+        onActivated: root.dismissFocused()
     }
 
     readonly property var notifList: {

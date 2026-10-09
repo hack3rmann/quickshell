@@ -22,14 +22,22 @@ Rectangle {
 
     radius: Theme.radius
     color: Theme.panelBg
-    border.width: Theme.borderWidth
+    // Focus is border-only — no scale (clips in the center list) and no fill wash.
+    border.width: focused ? Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5)) : Theme.borderWidth
     border.color: focused ? Theme.text : Theme.panelBorder
     clip: true
-    scale: hover.containsMouse || focused ? 1.015 : 1.0
+    // Hover scale only on compact toasts; center cards stay put so borders aren't cropped.
+    scale: compact && hover.containsMouse ? 1.015 : 1.0
     transformOrigin: Item.Center
 
     Behavior on border.color {
         ColorAnimation {
+            duration: Theme.animFast
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on border.width {
+        NumberAnimation {
             duration: Theme.animFast
             easing.type: Easing.OutCubic
         }
@@ -54,7 +62,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: Theme.selectBg
-        opacity: hover.containsMouse || root.focused ? 1 : 0
+        opacity: hover.containsMouse && !root.focused ? 1 : 0
         z: -1
 
         Behavior on opacity {
