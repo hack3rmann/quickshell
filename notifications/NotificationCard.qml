@@ -12,6 +12,7 @@ Rectangle {
     property int focusedActionIndex: -1
     signal dismissRequested
     signal closeRequested
+    signal focusRequested
 
     readonly property real cardPad: compact ? Math.max(6, Math.round(Theme.menuPad * 0.7)) : Theme.menuPad
     readonly property real iconSize: Math.round((compact ? 18 : 24) * Theme.uiScale / 1.5)
@@ -19,12 +20,25 @@ Rectangle {
     readonly property real actionHeight: compact ? Math.round(22 * Theme.uiScale / 1.5) : Theme.menuRowHeight
     readonly property bool hasActions: !!(notification && notification.actions && notification.actions.length)
     readonly property int actionCount: hasActions ? notification.actions.length : 0
+    readonly property bool showFocusRing: !compact && (focused || hover.containsMouse)
 
     radius: Theme.radius
     color: Theme.panelBg
-    // Border only while keyboard-focused in the center (toasts stay borderless).
-    border.width: focused ? Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5)) : 0
-    border.color: focused ? Theme.text : "transparent"
+    // Toasts always have a border; center cards only when focused/hovered.
+    border.width: {
+        if (compact)
+            return Theme.borderWidth;
+        if (root.showFocusRing)
+            return Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5));
+        return 0;
+    }
+    border.color: {
+        if (compact)
+            return Theme.panelBorder;
+        if (root.showFocusRing)
+            return Theme.text;
+        return "transparent";
+    }
     clip: true
     // Hover scale only on compact toasts; center cards stay put so borders aren't cropped.
     scale: compact && hover.containsMouse ? 1.015 : 1.0
@@ -58,11 +72,18 @@ Rectangle {
         id: hover
     }
 
+    TapHandler {
+        enabled: !root.compact
+        acceptedButtons: Qt.LeftButton
+        onTapped: root.focusRequested()
+    }
+
+    // Fill wash only on toast hover — center uses the border ring.
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: Theme.selectBg
-        opacity: hover.containsMouse && !root.focused ? 1 : 0
+        opacity: root.compact && hover.containsMouse ? 1 : 0
         z: -1
 
         Behavior on opacity {

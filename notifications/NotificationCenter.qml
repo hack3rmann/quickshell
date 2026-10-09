@@ -546,6 +546,11 @@ PanelWindow {
                             compact: false
                             focused: root.focusIndex === index
                             focusedActionIndex: focused ? root.actionIndex : -1
+                            onFocusRequested: {
+                                root.focusIndex = index;
+                                root.actionIndex = -1;
+                                root.ensureFocusedVisible();
+                            }
                             onDismissRequested: {
                                 try {
                                     modelData.dismiss();
