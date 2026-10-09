@@ -24,8 +24,8 @@ PopupWindow {
     anchor.adjustment: PopupAdjustment.All
     anchor.margins.bottom: -Theme.popupGap
 
-    implicitWidth: frame.implicitWidth
-    implicitHeight: frame.implicitHeight
+    implicitWidth: blurPad.width
+    implicitHeight: blurPad.height
 
     property bool blurActive: false
     property int blurGen: 0
@@ -38,7 +38,7 @@ PopupWindow {
 
     Region {
         id: blurRegion
-        item: frame
+        item: blurPad
         radius: Theme.radius
     }
 
@@ -141,94 +141,109 @@ PopupWindow {
         onActivated: root.runAction(root.actions[3].argv)
     }
 
-    PopupReveal {
-        id: reveal
+    Item {
+        id: blurPad
         width: frame.implicitWidth
         height: frame.implicitHeight
-        implicitWidth: width
-        implicitHeight: height
 
-        Rectangle {
-            id: frame
-            implicitWidth: row.implicitWidth + root.panelPad * 2
-            implicitHeight: row.implicitHeight + root.panelPad * 2
-            width: implicitWidth
-            height: implicitHeight
-            radius: Theme.radius
-            color: Theme.panelBg
-            border.width: Theme.borderWidth
-            border.color: Theme.panelBorder
-            clip: true
+        onWidthChanged: {
+            if (root.blurActive)
+                root.blurGen++;
+        }
+        onHeightChanged: {
+            if (root.blurActive)
+                root.blurGen++;
+        }
 
-            Row {
-                id: row
-                x: root.panelPad
-                y: root.panelPad
-                spacing: Theme.menuPad
+        PopupReveal {
+            id: reveal
+            width: parent.width
+            height: parent.height
+            implicitWidth: width
+            implicitHeight: height
 
-            Repeater {
-                model: root.actions
+            Rectangle {
+                id: frame
+                implicitWidth: row.implicitWidth + root.panelPad * 2
+                implicitHeight: row.implicitHeight + root.panelPad * 2
+                width: implicitWidth
+                height: implicitHeight
+                radius: Theme.radius
+                color: Theme.panelBg
+                border.width: Theme.borderWidth
+                border.color: Theme.panelBorder
+                clip: true
 
-                MouseArea {
-                    id: btn
-                    required property var modelData
-                    width: root.btnWidth
-                    height: root.btnHeight
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.runAction(modelData.argv)
+                Row {
+                    id: row
+                    x: root.panelPad
+                    y: root.panelPad
+                    spacing: Theme.menuPad
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Math.max(4, Theme.radius - 4)
-                        color: btn.containsMouse ? Theme.selectBg : "transparent"
-                        border.width: btn.containsMouse ? Math.max(1, Math.round(Theme.borderWidth * 0.75)) : 0
-                        border.color: Theme.panelBorder
+                    Repeater {
+                        model: root.actions
 
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Theme.animFast
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
+                        MouseArea {
+                            id: btn
+                            required property var modelData
+                            width: root.btnWidth
+                            height: root.btnHeight
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.runAction(modelData.argv)
 
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: Theme.menuPad / 2
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Math.max(4, Theme.radius - 4)
+                                color: btn.containsMouse ? Theme.selectBg : "transparent"
+                                border.width: btn.containsMouse ? Math.max(1, Math.round(Theme.borderWidth * 0.75)) : 0
+                                border.color: Theme.panelBorder
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.icon
-                            color: Theme.text
-                            font.family: Theme.fontFamily
-                            font.pointSize: Theme.menuFontPointSize * 2.0
-                            font.bold: true
-                            scale: btn.pressed ? Theme.pressScale : (btn.containsMouse ? Theme.hoverScale : 1.0)
-
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: Theme.animFast
-                                    easing.type: Easing.OutCubic
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.animFast
+                                        easing.type: Easing.OutCubic
+                                    }
                                 }
                             }
-                        }
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: root.btnWidth - Theme.menuPad
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
-                            text: modelData.label
-                            color: btn.containsMouse ? Theme.text : Theme.muted
-                            font.family: Theme.fontFamily
-                            font.pointSize: Theme.menuFontPointSize * 0.95
-                            font.bold: true
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: Theme.menuPad / 2
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: modelData.icon
+                                    color: Theme.text
+                                    font.family: Theme.fontFamily
+                                    font.pointSize: Theme.menuFontPointSize * 2.0
+                                    font.bold: true
+                                    scale: btn.pressed ? Theme.pressScale : (btn.containsMouse ? Theme.hoverScale : 1.0)
+
+                                    Behavior on scale {
+                                        NumberAnimation {
+                                            duration: Theme.animFast
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: root.btnWidth - Theme.menuPad
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.WordWrap
+                                    text: modelData.label
+                                    color: btn.containsMouse ? Theme.text : Theme.muted
+                                    font.family: Theme.fontFamily
+                                    font.pointSize: Theme.menuFontPointSize * 0.95
+                                    font.bold: true
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
