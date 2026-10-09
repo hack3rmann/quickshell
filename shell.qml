@@ -78,6 +78,22 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "wifi"
+
+        function toggle(): void {
+            BarMenus.toggleWifi();
+        }
+    }
+
+    IpcHandler {
+        target: "bluetooth"
+
+        function toggle(): void {
+            BarMenus.toggleBluetooth();
+        }
+    }
+
     // One launcher surface per screen (blur stays attached when switching outputs).
     Variants {
         model: Quickshell.screens

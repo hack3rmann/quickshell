@@ -94,8 +94,12 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing
 
-            Network {}
-            Bluetooth {}
+            Network {
+                screenName: root.screen ? root.screen.name : ""
+            }
+            Bluetooth {
+                screenName: root.screen ? root.screen.name : ""
+            }
             Sep {
                 mark: "|"
             }

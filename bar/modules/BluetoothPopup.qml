@@ -10,6 +10,8 @@ PopupWindow {
 
     property var anchorItem: null
     property bool isOpen: false
+    property int focusIndex: -1
+    property int hoverIndex: -1
 
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property real panelWidth: Math.round(320 * Theme.uiScale / 1.5)
@@ -48,6 +50,7 @@ PopupWindow {
         if (!root.anchorItem)
             return;
         closeTimer.stop();
+        root.resetFocus();
         root.visible = true;
         root.isOpen = true;
         root.blurActive = true;
@@ -60,10 +63,21 @@ PopupWindow {
             return;
         if (root.adapter && root.adapter.discovering)
             root.adapter.discovering = false;
+        root.resetFocus();
         root.isOpen = false;
         root.blurActive = false;
         reveal.hide();
         closeTimer.restart();
+    }
+
+    onVisibleChanged: {
+        if (visible)
+            return;
+        closeTimer.stop();
+        if (root.isOpen)
+            root.isOpen = false;
+        root.blurActive = false;
+        root.resetFocus();
     }
 
     Timer {
@@ -128,6 +142,135 @@ PopupWindow {
         if (!dev.paired && !dev.bonded)
             dev.pair();
         dev.connect();
+    }
+
+    readonly property int listCount: root.adapter && root.adapter.enabled ? root.sortedDevices.length : 0
+
+    function resetFocus() {
+        root.focusIndex = -1;
+        root.hoverIndex = -1;
+    }
+
+    function activeIndex() {
+        if (root.focusIndex >= 0 && root.focusIndex < root.listCount)
+            return root.focusIndex;
+        if (root.hoverIndex >= 0 && root.hoverIndex < root.listCount)
+            return root.hoverIndex;
+        return -1;
+    }
+
+    function ensureIndexVisible(idx) {
+        if (idx < 0)
+            return;
+        const item = listRepeater.itemAt(idx);
+        if (!item)
+            return;
+        const top = item.y;
+        const bottom = item.y + item.height;
+        if (top < flick.contentY)
+            flick.contentY = Math.max(0, top);
+        else if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.max(0, bottom - flick.height);
+    }
+
+    function selectDown() {
+        const n = root.listCount;
+        if (n <= 0)
+            return;
+        if (root.focusIndex < 0)
+            root.focusIndex = 0;
+        else
+            root.focusIndex = Math.min(n - 1, root.focusIndex + 1);
+        root.ensureIndexVisible(root.focusIndex);
+    }
+
+    function selectUp() {
+        const n = root.listCount;
+        if (n <= 0)
+            return;
+        if (root.focusIndex < 0)
+            root.focusIndex = n - 1;
+        else
+            root.focusIndex = Math.max(0, root.focusIndex - 1);
+        root.ensureIndexVisible(root.focusIndex);
+    }
+
+    function activateFocused() {
+        const idx = root.activeIndex();
+        if (idx < 0)
+            return;
+        root.toggleDevice(root.sortedDevices[idx]);
+    }
+
+    function dismissFocused() {
+        const idx = root.activeIndex();
+        if (idx < 0)
+            return;
+        const dev = root.sortedDevices[idx];
+        if (!dev)
+            return;
+        if (dev.paired || dev.bonded) {
+            try {
+                dev.forget();
+            } catch (e) {}
+            return;
+        }
+        if (dev.connected) {
+            try {
+                dev.disconnect();
+            } catch (e) {}
+        }
+    }
+
+    function togglePower() {
+        if (root.adapter)
+            root.adapter.enabled = !root.adapter.enabled;
+    }
+
+    function toggleScan() {
+        if (root.adapter && root.adapter.enabled)
+            root.adapter.discovering = !root.adapter.discovering;
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.isOpen
+        onActivated: root.close()
+    }
+    Shortcut {
+        sequence: "J"
+        enabled: root.isOpen
+        onActivated: root.selectDown()
+    }
+    Shortcut {
+        sequence: "K"
+        enabled: root.isOpen
+        onActivated: root.selectUp()
+    }
+    Shortcut {
+        sequence: "Return"
+        enabled: root.isOpen
+        onActivated: root.activateFocused()
+    }
+    Shortcut {
+        sequence: "Enter"
+        enabled: root.isOpen
+        onActivated: root.activateFocused()
+    }
+    Shortcut {
+        sequence: "X"
+        enabled: root.isOpen
+        onActivated: root.dismissFocused()
+    }
+    Shortcut {
+        sequence: "O"
+        enabled: root.isOpen
+        onActivated: root.togglePower()
+    }
+    Shortcut {
+        sequence: "S"
+        enabled: root.isOpen
+        onActivated: root.toggleScan()
     }
 
     PopupReveal {
@@ -290,17 +433,26 @@ PopupWindow {
                     }
 
                     Repeater {
+                        id: listRepeater
                         model: root.adapter && root.adapter.enabled ? root.sortedDevices : []
 
                         MouseArea {
                             id: row
                             required property var modelData
+                            required property int index
                             width: deviceCol.width
                             height: Theme.menuRowHeight * 1.75
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            readonly property bool showRing: root.focusIndex === index || root.hoverIndex === index
+                            onEntered: root.hoverIndex = index
+                            onExited: {
+                                if (root.hoverIndex === index)
+                                    root.hoverIndex = -1;
+                            }
                             onClicked: event => {
+                                root.focusIndex = index;
                                 if (event.button === Qt.RightButton) {
                                     if (modelData.paired || modelData.bonded)
                                         modelData.forget();
@@ -314,9 +466,22 @@ PopupWindow {
                                 anchors.leftMargin: 2
                                 anchors.rightMargin: 2
                                 radius: Math.max(4, Theme.radius - 4)
-                                color: row.containsMouse ? Theme.selectBg : "transparent"
-                                border.width: row.containsMouse ? Math.max(1, Math.round(Theme.borderWidth * 0.75)) : 0
-                                border.color: Theme.panelBorder
+                                color: "transparent"
+                                border.width: row.showRing ? Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5)) : 0
+                                border.color: row.showRing ? Theme.text : "transparent"
+
+                                Behavior on border.color {
+                                    ColorAnimation {
+                                        duration: Theme.animFast
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                                Behavior on border.width {
+                                    NumberAnimation {
+                                        duration: Theme.animFast
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
                             }
 
                             RowLayout {

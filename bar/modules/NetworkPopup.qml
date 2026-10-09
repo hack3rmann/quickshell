@@ -12,6 +12,8 @@ PopupWindow {
     property var anchorItem: null
     property bool isOpen: false
     property var pskTarget: null
+    property int focusIndex: -1
+    property int hoverIndex: -1
 
     readonly property var wifiDevice: {
         const devices = Networking.devices ? (Networking.devices.values || []) : [];
@@ -58,6 +60,7 @@ PopupWindow {
         if (!root.anchorItem)
             return;
         closeTimer.stop();
+        root.resetFocus();
         root.visible = true;
         root.isOpen = true;
         root.blurActive = true;
@@ -71,10 +74,152 @@ PopupWindow {
         if (root.wifiDevice && root.wifiDevice.scannerEnabled)
             root.wifiDevice.scannerEnabled = false;
         root.pskTarget = null;
+        root.resetFocus();
         root.isOpen = false;
         root.blurActive = false;
         reveal.hide();
         closeTimer.restart();
+    }
+
+    onVisibleChanged: {
+        if (visible)
+            return;
+        closeTimer.stop();
+        if (root.isOpen)
+            root.isOpen = false;
+        root.blurActive = false;
+        root.resetFocus();
+    }
+
+    readonly property int listCount: root.wifiOn ? root.sortedNetworks.length : 0
+
+    function resetFocus() {
+        root.focusIndex = -1;
+        root.hoverIndex = -1;
+    }
+
+    function activeIndex() {
+        if (root.focusIndex >= 0 && root.focusIndex < root.listCount)
+            return root.focusIndex;
+        if (root.hoverIndex >= 0 && root.hoverIndex < root.listCount)
+            return root.hoverIndex;
+        return -1;
+    }
+
+    function ensureIndexVisible(idx) {
+        if (idx < 0)
+            return;
+        const item = listRepeater.itemAt(idx);
+        if (!item)
+            return;
+        const top = item.y;
+        const bottom = item.y + item.height;
+        if (top < flick.contentY)
+            flick.contentY = Math.max(0, top);
+        else if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.max(0, bottom - flick.height);
+    }
+
+    function selectDown() {
+        const n = root.listCount;
+        if (n <= 0)
+            return;
+        if (root.focusIndex < 0)
+            root.focusIndex = 0;
+        else
+            root.focusIndex = Math.min(n - 1, root.focusIndex + 1);
+        root.ensureIndexVisible(root.focusIndex);
+    }
+
+    function selectUp() {
+        const n = root.listCount;
+        if (n <= 0)
+            return;
+        if (root.focusIndex < 0)
+            root.focusIndex = n - 1;
+        else
+            root.focusIndex = Math.max(0, root.focusIndex - 1);
+        root.ensureIndexVisible(root.focusIndex);
+    }
+
+    function activateFocused() {
+        const idx = root.activeIndex();
+        if (idx < 0)
+            return;
+        root.toggleNetwork(root.sortedNetworks[idx]);
+    }
+
+    function dismissFocused() {
+        const idx = root.activeIndex();
+        if (idx < 0)
+            return;
+        const net = root.sortedNetworks[idx];
+        if (!net)
+            return;
+        if (net.known) {
+            try {
+                net.forget();
+            } catch (e) {}
+            root.pskTarget = null;
+            return;
+        }
+        if (net.connected) {
+            try {
+                net.disconnect();
+            } catch (e) {}
+            root.pskTarget = null;
+        }
+    }
+
+    function togglePower() {
+        if (Networking.wifiHardwareEnabled)
+            Networking.wifiEnabled = !Networking.wifiEnabled;
+    }
+
+    function toggleScan() {
+        if (root.wifiDevice && Networking.wifiEnabled)
+            root.wifiDevice.scannerEnabled = !root.wifiDevice.scannerEnabled;
+    }
+
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.isOpen
+        onActivated: root.close()
+    }
+    Shortcut {
+        sequence: "J"
+        enabled: root.isOpen
+        onActivated: root.selectDown()
+    }
+    Shortcut {
+        sequence: "K"
+        enabled: root.isOpen
+        onActivated: root.selectUp()
+    }
+    Shortcut {
+        sequence: "Return"
+        enabled: root.isOpen
+        onActivated: root.activateFocused()
+    }
+    Shortcut {
+        sequence: "Enter"
+        enabled: root.isOpen
+        onActivated: root.activateFocused()
+    }
+    Shortcut {
+        sequence: "X"
+        enabled: root.isOpen
+        onActivated: root.dismissFocused()
+    }
+    Shortcut {
+        sequence: "O"
+        enabled: root.isOpen
+        onActivated: root.togglePower()
+    }
+    Shortcut {
+        sequence: "S"
+        enabled: root.isOpen
+        onActivated: root.toggleScan()
     }
 
     Timer {
@@ -350,15 +495,19 @@ PopupWindow {
                     }
 
                     Repeater {
+                        id: listRepeater
                         model: root.wifiOn ? root.sortedNetworks : []
 
                         Column {
                             id: rowWrap
                             required property var modelData
+                            required property int index
                             width: netCol.width
                             spacing: Theme.menuPad / 2
 
                             readonly property bool showPsk: root.pskTarget === modelData
+                            readonly property bool keyFocused: root.focusIndex === index
+                            readonly property bool showRing: keyFocused || root.hoverIndex === index
 
                             MouseArea {
                                 id: row
@@ -367,7 +516,13 @@ PopupWindow {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onEntered: root.hoverIndex = index
+                                onExited: {
+                                    if (root.hoverIndex === index)
+                                        root.hoverIndex = -1;
+                                }
                                 onClicked: event => {
+                                    root.focusIndex = index;
                                     if (event.button === Qt.RightButton) {
                                         if (modelData.known)
                                             modelData.forget();
@@ -382,9 +537,22 @@ PopupWindow {
                                     anchors.leftMargin: 2
                                     anchors.rightMargin: 2
                                     radius: Math.max(4, Theme.radius - 4)
-                                    color: row.containsMouse || rowWrap.showPsk ? Theme.selectBg : "transparent"
-                                    border.width: row.containsMouse || rowWrap.showPsk ? Math.max(1, Math.round(Theme.borderWidth * 0.75)) : 0
-                                    border.color: Theme.panelBorder
+                                    color: rowWrap.showPsk ? Theme.selectBg : "transparent"
+                                    border.width: rowWrap.showRing || rowWrap.showPsk ? Math.max(Theme.borderWidth + 1, Math.round(Theme.borderWidth * 1.5)) : 0
+                                    border.color: rowWrap.showRing || rowWrap.showPsk ? Theme.text : "transparent"
+
+                                    Behavior on border.color {
+                                        ColorAnimation {
+                                            duration: Theme.animFast
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                    Behavior on border.width {
+                                        NumberAnimation {
+                                            duration: Theme.animFast
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                 }
 
                                 RowLayout {

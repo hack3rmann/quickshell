@@ -8,6 +8,7 @@ Item {
     implicitWidth: label.implicitWidth + Theme.modulePadH * 2
     implicitHeight: Theme.barHeight
 
+    property string screenName: ""
     readonly property bool menuOpen: popup.isOpen
 
     HoverHandler {
@@ -49,6 +50,18 @@ Item {
                 return nets[i];
         }
         return null;
+    }
+
+    Connections {
+        target: BarMenus
+        function onWifiGenChanged() {
+            if (root.screenName && root.screenName !== BarMenus.focusedOutput)
+                return;
+            if (popup.isOpen)
+                popup.close();
+            else
+                popup.open();
+        }
     }
 
     BarText {

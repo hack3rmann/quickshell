@@ -8,6 +8,7 @@ Item {
     implicitWidth: label.implicitWidth + Theme.modulePadH * 2
     implicitHeight: Theme.barHeight
 
+    property string screenName: ""
     readonly property bool menuOpen: popup.isOpen
 
     HoverHandler {
@@ -31,6 +32,18 @@ Item {
                 n++;
         }
         return n;
+    }
+
+    Connections {
+        target: BarMenus
+        function onBtGenChanged() {
+            if (root.screenName && root.screenName !== BarMenus.focusedOutput)
+                return;
+            if (popup.isOpen)
+                popup.close();
+            else
+                popup.open();
+        }
     }
 
     BarText {

@@ -4,5 +4,7 @@ singleton TitleRewrite 1.0 TitleRewrite.qml
 singleton Niri 1.0 services/Niri.qml
 singleton SysStats 1.0 services/SysStats.qml
 singleton Notifs 1.0 services/Notifs.qml
+singleton BarMenus 1.0 services/BarMenus.qml
 Bar 1.0 Bar.qml
+
 
