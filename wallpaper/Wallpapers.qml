@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import QtQml
 import Quickshell
 import Quickshell.Io
 
@@ -22,10 +23,13 @@ Item {
     readonly property var model: items
 
     property var thumbQueue: []
-    property bool thumbBusy: false
     // Live thumb URLs outside ListModel — setProperty on the model makes PathView jump.
     property var thumbMap: ({})
     property int thumbsGen: 0
+    // Parallel waywe preview workers (4× prior 640×360 → 2560×1440).
+    readonly property int thumbWidth: 2560
+    readonly property int thumbHeight: 1440
+    readonly property int thumbWorkers: 8
 
     function toggle() {
         if (root.open)
@@ -45,9 +49,18 @@ Item {
         root.open = false;
         root.modelReady = false;
         thumbQueue = [];
-        thumbBusy = false;
-        if (thumbProc.running)
-            thumbProc.running = false;
+        root.stopThumbWorkers();
+    }
+
+    function stopThumbWorkers() {
+        for (let i = 0; i < thumbPool.count; i++) {
+            const proc = thumbPool.objectAt(i);
+            if (!proc)
+                continue;
+            proc.busy = false;
+            if (proc.running)
+                proc.running = false;
+        }
     }
 
     function thumbUrlFor(path, fallback) {
@@ -173,15 +186,22 @@ Item {
     }
 
     function pumpThumbs() {
-        if (root.thumbBusy || root.thumbQueue.length === 0)
+        if (root.thumbQueue.length === 0)
             return;
-        const next = root.thumbQueue[0];
-        root.thumbQueue = root.thumbQueue.slice(1);
-        root.thumbBusy = true;
-        thumbProc.wallpaperPath = next.path;
-        thumbProc.thumbPath = next.thumb;
-        thumbProc.itemIndex = next.index;
-        thumbProc.running = true;
+        for (let w = 0; w < thumbPool.count; w++) {
+            if (root.thumbQueue.length === 0)
+                return;
+            const proc = thumbPool.objectAt(w);
+            if (!proc || proc.busy || proc.running)
+                continue;
+            const next = root.thumbQueue[0];
+            root.thumbQueue = root.thumbQueue.slice(1);
+            proc.wallpaperPath = next.path;
+            proc.thumbPath = next.thumb;
+            proc.itemIndex = next.index;
+            proc.busy = true;
+            proc.running = true;
+        }
     }
 
     function markThumbReady(index, thumbPath) {
@@ -196,6 +216,43 @@ Item {
         map[it.path] = url;
         root.thumbMap = map;
         root.thumbsGen++;
+    }
+
+    Instantiator {
+        id: thumbPool
+        model: root.thumbWorkers
+        asynchronous: false
+        onObjectAdded: (index, object) => root.pumpThumbs()
+        delegate: Process {
+            property bool busy: false
+            property string wallpaperPath: ""
+            property string thumbPath: ""
+            property int itemIndex: -1
+            command: [
+                "waywe",
+                "preview",
+                wallpaperPath,
+                "--out",
+                thumbPath,
+                "--width",
+                String(root.thumbWidth),
+                "--height",
+                String(root.thumbHeight),
+                "--time",
+                "10s"
+            ]
+            running: false
+            onExited: exitCode => {
+                const path = thumbPath;
+                const idx = itemIndex;
+                busy = false;
+                if (exitCode === 0)
+                    root.markThumbReady(idx, path);
+                else
+                    console.warn("waywe preview failed for", wallpaperPath, "code", exitCode);
+                root.pumpThumbs();
+            }
+        }
     }
 
     Process {
@@ -235,13 +292,14 @@ Item {
             + "    if not os.path.isfile(path): continue\n"
             + "    ext=os.path.splitext(name)[1]\n"
             + "    if ext not in exts: continue\n"
-            // Prefer name.ext.png so foo.mp4 and foo.jpg do not share a thumb.
-            + "    thumb=os.path.join(cache,name+'.png')\n"
-            + "    legacy=os.path.join(cache,os.path.splitext(name)[0]+'.png')\n"
+            // 2560px cache key (4× former 640 previews). Fall back to older thumbs for display
+            // while a high-res preview is queued.
+            + "    thumb=os.path.join(cache,name+'.2560.png')\n"
+            + "    legacy=os.path.join(cache,name+'.png')\n"
+            + "    legacy2=os.path.join(cache,os.path.splitext(name)[0]+'.png')\n"
             + "    has=os.path.isfile(thumb)\n"
-            + "    if not has and os.path.isfile(legacy):\n"
-            + "      thumb=legacy; has=True\n"
-            + "    out.append({'path':path,'thumb':thumb,'name':name,'isRandom':False,'hasThumb':has})\n"
+            + "    display=thumb if has else (legacy if os.path.isfile(legacy) else (legacy2 if os.path.isfile(legacy2) else thumb))\n"
+            + "    out.append({'path':path,'thumb':thumb,'display':display,'name':name,'isRandom':False,'hasThumb':has,'hasDisplay':os.path.isfile(display)})\n"
             + "print(json.dumps(out))\n"
         ]
         running: false
@@ -259,23 +317,24 @@ Item {
                 items.clear();
                 let randomPick = null;
                 if (parsed.length > 0) {
-                    const withThumb = parsed.filter(p => p.hasThumb);
-                    const pool = withThumb.length ? withThumb : parsed;
+                    const withDisplay = parsed.filter(p => p.hasDisplay);
+                    const pool = withDisplay.length ? withDisplay : parsed;
                     randomPick = pool[Math.floor(Math.random() * pool.length)];
                 }
                 // Random card stores the shown wallpaper path so apply matches the preview.
                 // Locked for this session — markThumbReady will not touch index 0.
+                const randomDisplay = randomPick && randomPick.hasDisplay ? randomPick.display : "";
                 items.append({
                     path: randomPick ? randomPick.path : "",
                     thumb: randomPick ? (randomPick.thumb || "") : "",
-                    thumbUrl: randomPick && randomPick.hasThumb ? ("file://" + randomPick.thumb) : "",
+                    thumbUrl: randomDisplay ? ("file://" + randomDisplay) : "",
                     name: "~ Random ~",
                     isRandom: true,
                     hasThumb: !!(randomPick && randomPick.hasThumb)
                 });
                 for (let i = 0; i < parsed.length; i++) {
                     const p = parsed[i];
-                    const url = p.hasThumb ? ("file://" + p.thumb) : "";
+                    const url = p.hasDisplay ? ("file://" + p.display) : "";
                     if (url)
                         map[p.path] = url;
                     items.append({
@@ -284,6 +343,7 @@ Item {
                         thumbUrl: url,
                         name: p.name,
                         isRandom: false,
+                        // hasThumb means the 2560 cache file exists (skip regen).
                         hasThumb: !!p.hasThumb
                     });
                 }
@@ -297,20 +357,4 @@ Item {
         }
     }
 
-    Process {
-        id: thumbProc
-        property string wallpaperPath: ""
-        property string thumbPath: ""
-        property int itemIndex: -1
-        command: ["waywe", "preview", wallpaperPath, "--out", thumbPath, "--width", "640", "--height", "360", "--time", "10s"]
-        running: false
-        onExited: exitCode => {
-            if (exitCode === 0)
-                root.markThumbReady(thumbProc.itemIndex, thumbProc.thumbPath);
-            else
-                console.warn("waywe preview failed for", thumbProc.wallpaperPath, "code", exitCode);
-            root.thumbBusy = false;
-            root.pumpThumbs();
-        }
-    }
 }
