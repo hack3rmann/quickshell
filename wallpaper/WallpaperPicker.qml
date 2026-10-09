@@ -13,7 +13,10 @@ PanelWindow {
 
     readonly property real bandHeight: Math.round(height * 0.4)
     readonly property real cardHeight: Math.round(bandHeight * 0.72)
-    readonly property real cardWidth: Math.round(cardHeight * 0.72)
+    // Pitch = card width so PathView centers sit flush (no gap between cards).
+    readonly property real cardWidth: Math.round(cardHeight * 0.62)
+    readonly property real cardSkew: 0.32
+    readonly property real cardPitch: cardWidth
 
     anchors {
         left: true
@@ -146,7 +149,8 @@ PanelWindow {
                 id: pathView
                 anchors.fill: parent
                 model: Wallpapers.model
-                pathItemCount: Math.min(9, Math.max(3, Math.floor(width / (root.cardWidth * 0.85))))
+                // Enough items to cover the strip; spacing follows delegate width (= pitch).
+                pathItemCount: Math.max(5, Math.ceil(width / root.cardPitch) + 2)
                 preferredHighlightBegin: 0.5
                 preferredHighlightEnd: 0.5
                 highlightRangeMode: PathView.StrictlyEnforceRange
@@ -155,10 +159,11 @@ PanelWindow {
                 focus: false
 
                 path: Path {
-                    startX: -root.cardWidth
+                    // Length = pitch * pathItemCount so adjacent card centers are one pitch apart.
+                    startX: pathView.width * 0.5 - root.cardPitch * pathView.pathItemCount * 0.5
                     startY: pathView.height * 0.42
                     PathLine {
-                        x: pathView.width + root.cardWidth
+                        x: pathView.width * 0.5 + root.cardPitch * pathView.pathItemCount * 0.5
                         y: pathView.height * 0.42
                     }
                 }
@@ -176,11 +181,12 @@ PanelWindow {
                     required property bool isRandom
                     required property int thumbGen
 
-                    width: root.cardWidth
+                    // Width is the pitch — PathView places centers this far apart (no gap).
+                    width: root.cardPitch
                     height: root.cardHeight
                     z: PathView.isCurrentItem ? 10 : 1
-                    scale: PathView.isCurrentItem ? 1.12 : 0.82
-                    opacity: PathView.isCurrentItem ? 1 : 0.55
+                    scale: PathView.isCurrentItem ? 1.08 : 1.0
+                    opacity: 1
 
                     Behavior on scale {
                         NumberAnimation {
@@ -188,22 +194,17 @@ PanelWindow {
                             easing.type: Easing.OutCubic
                         }
                     }
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Theme.animFast
-                            easing.type: Easing.OutCubic
-                        }
-                    }
 
                     WallpaperCard {
-                        anchors.fill: parent
-                        // Force reload when thumb arrives (thumbGen bump).
+                        anchors.centerIn: parent
+                        width: root.cardWidth
+                        height: root.cardHeight
+                        skew: root.cardSkew
                         thumbUrl: del.thumbUrl
                         label: del.name
                         isRandom: del.isRandom
                         selected: PathView.isCurrentItem
                         onClicked: {
-                            // Apply this delegate's model index directly (not a lagging selection).
                             Wallpapers.selectedIndex = del.index;
                             pathView.currentIndex = del.index;
                             Wallpapers.apply(del.index, false);
