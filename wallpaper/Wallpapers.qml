@@ -50,22 +50,57 @@ Item {
         return items.get(index);
     }
 
+    function wallpaperPaths() {
+        const paths = [];
+        for (let i = 0; i < items.count; i++) {
+            const it = items.get(i);
+            if (it && !it.isRandom && it.path)
+                paths.push(it.path);
+        }
+        return paths;
+    }
+
+    // Apply the path the card actually shows — never re-roll Random here.
     function resolvePath(index) {
         const item = root.itemAt(index);
         if (!item)
             return "";
-        if (item.isRandom) {
-            const paths = [];
-            for (let i = 0; i < items.count; i++) {
-                const it = items.get(i);
-                if (it && !it.isRandom && it.path)
-                    paths.push(it.path);
-            }
-            if (paths.length === 0)
-                return "";
-            return paths[Math.floor(Math.random() * paths.length)];
-        }
         return item.path || "";
+    }
+
+    function pickRandomWallpaper() {
+        const paths = root.wallpaperPaths();
+        if (paths.length === 0)
+            return null;
+        const path = paths[Math.floor(Math.random() * paths.length)];
+        for (let i = 0; i < items.count; i++) {
+            const it = items.get(i);
+            if (it && !it.isRandom && it.path === path)
+                return it;
+        }
+        return {
+            path: path,
+            thumb: "",
+            thumbUrl: "",
+            hasThumb: false
+        };
+    }
+
+    function setRandomPreview(entry) {
+        if (items.count <= 0 || !items.get(0).isRandom)
+            return;
+        if (!entry || !entry.path)
+            return;
+        items.setProperty(0, "path", entry.path);
+        items.setProperty(0, "thumb", entry.thumb || "");
+        items.setProperty(0, "thumbUrl", entry.thumbUrl || (entry.thumb ? ("file://" + entry.thumb) : ""));
+        items.setProperty(0, "hasThumb", !!entry.hasThumb);
+        items.setProperty(0, "thumbGen", (items.get(0).thumbGen || 0) + 1);
+        items.setProperty(0, "name", "~ Random ~");
+    }
+
+    function rerollRandomPreview() {
+        root.setRandomPreview(root.pickRandomWallpaper());
     }
 
     function apply(index, allMonitors) {
@@ -85,7 +120,7 @@ Item {
     }
 
     function applyRandomFocused() {
-        // Select Random row if present, then apply on focused monitor.
+        root.rerollRandomPreview();
         for (let i = 0; i < items.count; i++) {
             if (items.get(i).isRandom) {
                 root.selectedIndex = i;
@@ -93,8 +128,6 @@ Item {
                 return;
             }
         }
-        if (items.count > 0)
-            root.apply(Math.floor(Math.random() * items.count), false);
     }
 
     function moveSelection(delta) {
@@ -185,9 +218,13 @@ Item {
             + "    if not os.path.isfile(path): continue\n"
             + "    ext=os.path.splitext(name)[1]\n"
             + "    if ext not in exts: continue\n"
-            + "    base=os.path.splitext(name)[0]\n"
-            + "    thumb=os.path.join(cache,base+'.png')\n"
-            + "    out.append({'path':path,'thumb':thumb,'name':name,'isRandom':False,'hasThumb':os.path.isfile(thumb)})\n"
+            // Prefer name.ext.png so foo.mp4 and foo.jpg do not share a thumb.
+            + "    thumb=os.path.join(cache,name+'.png')\n"
+            + "    legacy=os.path.join(cache,os.path.splitext(name)[0]+'.png')\n"
+            + "    has=os.path.isfile(thumb)\n"
+            + "    if not has and os.path.isfile(legacy):\n"
+            + "      thumb=legacy; has=True\n"
+            + "    out.append({'path':path,'thumb':thumb,'name':name,'isRandom':False,'hasThumb':has})\n"
             + "print(json.dumps(out))\n"
         ]
         running: false
@@ -202,19 +239,20 @@ Item {
                     parsed = [];
                 }
                 items.clear();
-                let randomThumb = "";
+                let randomPick = null;
                 if (parsed.length > 0) {
                     const withThumb = parsed.filter(p => p.hasThumb);
-                    const pick = (withThumb.length ? withThumb : parsed)[Math.floor(Math.random() * (withThumb.length ? withThumb.length : parsed.length))];
-                    randomThumb = pick.thumb || "";
+                    const pool = withThumb.length ? withThumb : parsed;
+                    randomPick = pool[Math.floor(Math.random() * pool.length)];
                 }
+                // Random card stores the shown wallpaper path so apply matches the preview.
                 items.append({
-                    path: "",
-                    thumb: randomThumb,
-                    thumbUrl: randomThumb ? ("file://" + randomThumb) : "",
+                    path: randomPick ? randomPick.path : "",
+                    thumb: randomPick ? (randomPick.thumb || "") : "",
+                    thumbUrl: randomPick && randomPick.hasThumb ? ("file://" + randomPick.thumb) : "",
                     name: "~ Random ~",
                     isRandom: true,
-                    hasThumb: !!randomThumb,
+                    hasThumb: !!(randomPick && randomPick.hasThumb),
                     thumbGen: 0
                 });
                 for (let i = 0; i < parsed.length; i++) {

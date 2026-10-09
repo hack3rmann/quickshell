@@ -65,7 +65,10 @@ PanelWindow {
     }
 
     function applyFocused(allMonitors) {
-        Wallpapers.apply(Wallpapers.selectedIndex, allMonitors);
+        // PathView's centered item is authoritative — avoids selectedIndex lag.
+        const idx = pathView.count > 0 ? pathView.currentIndex : Wallpapers.selectedIndex;
+        Wallpapers.selectedIndex = idx;
+        Wallpapers.apply(idx, allMonitors);
     }
 
     onOpenedChanged: {
@@ -116,34 +119,12 @@ PanelWindow {
         focus: root.opened
         visible: root.opened
 
+        // Shortcuts below own the bindings — Keys only blocks Tab focus traversal.
         Keys.onPressed: event => {
             if (!root.opened)
                 return;
-
-            if (event.key === Qt.Key_Escape) {
-                root.requestClose();
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                 event.accepted = true;
-                return;
-            }
-            if (event.key === Qt.Key_Right || event.key === Qt.Key_L || event.key === Qt.Key_Tab) {
-                root.step(1);
-                event.accepted = true;
-                return;
-            }
-            if (event.key === Qt.Key_Left || event.key === Qt.Key_H || event.key === Qt.Key_Backtab) {
-                root.step(-1);
-                event.accepted = true;
-                return;
-            }
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                root.applyFocused(!!(event.modifiers & Qt.ShiftModifier));
-                event.accepted = true;
-                return;
-            }
-            if (event.key === Qt.Key_R) {
-                Wallpapers.applyRandomFocused();
-                event.accepted = true;
-                return;
             }
         }
 
@@ -222,6 +203,7 @@ PanelWindow {
                         isRandom: del.isRandom
                         selected: PathView.isCurrentItem
                         onClicked: {
+                            // Apply this delegate's model index directly (not a lagging selection).
                             Wallpapers.selectedIndex = del.index;
                             pathView.currentIndex = del.index;
                             Wallpapers.apply(del.index, false);
