@@ -3,13 +3,19 @@ import Quickshell
 import Quickshell.Wayland
 import qs.bar
 
-// Layer-shell keyboard grab for PopupWindow menus opened without a seat serial (qs ipc).
+// Layer-shell keyboard grab + outside-click dismiss for WiFi/BT PopupWindows.
+// grabFocus on those popups steals keys / breaks ipc opens (no seat serial), so
+// click-away lives here: fullscreen input mask with a hole over the open panel.
 PanelWindow {
     id: root
 
     property string screenName: ""
 
     readonly property bool active: BarMenus.anyOpen && (!screenName || screenName === BarMenus.focusedOutput)
+    readonly property bool clickAway: BarMenus.anyOpen
+    readonly property bool hasHole: BarMenus.dismissW > 0 && BarMenus.dismissH > 0 && BarMenus.dismissOutput === root.screenName
+    readonly property real holeX: BarMenus.dismissX - (root.screen ? root.screen.x : 0)
+    readonly property real holeY: BarMenus.dismissY - (root.screen ? root.screen.y : 0)
 
     anchors {
         left: true
@@ -27,13 +33,24 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // Keep a 1×1 input region so the surface can actually receive keys.
-    // Pointer still effectively passes through (corner pixel only).
-    mask: keyMask
+    mask: root.clickAway ? dismissMask : keyMask
 
     Region {
         id: keyMask
         item: keyPixel
+    }
+
+    Region {
+        id: dismissMask
+        item: cover
+
+        Region {
+            x: Math.round(root.holeX)
+            y: Math.round(root.holeY)
+            width: root.hasHole ? Math.round(BarMenus.dismissW) : 0
+            height: root.hasHole ? Math.round(BarMenus.dismissH) : 0
+            intersection: Intersection.Subtract
+        }
     }
 
     onActiveChanged: {
@@ -44,8 +61,24 @@ PanelWindow {
     }
 
     function send(action) {
-        if (root.active)
+        if (root.active || (action === "escape" && root.clickAway))
             BarMenus.emitKey(action);
+    }
+
+    // Geometry for the dismiss mask (fullscreen when menus are open).
+    Item {
+        id: cover
+        anchors.fill: parent
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.clickAway
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onPressed: event => {
+            BarMenus.emitKey("escape");
+            event.accepted = true;
+        }
     }
 
     // Invisible focus sink — Keys need an activeFocus item, not just layer Exclusive.
@@ -57,7 +90,7 @@ PanelWindow {
         height: 1
         focus: root.active
 
-        // Tiny real item for the mask region.
+        // Tiny real item for the idle mask region.
         Item {
             id: keyPixel
             width: 1

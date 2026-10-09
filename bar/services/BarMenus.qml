@@ -16,8 +16,30 @@ Item {
     property bool btOpen: false
     readonly property bool anyOpen: wifiOpen || btOpen
 
+    // Global-screen rect of the open WiFi/BT panel — MenuKeyGrab cuts this out of
+    // its click-away mask so the popup still receives pointer events.
+    property string dismissOutput: ""
+    property real dismissX: 0
+    property real dismissY: 0
+    property real dismissW: 0
+    property real dismissH: 0
+
     signal wifiKey(string action)
     signal btKey(string action)
+
+    function setDismissRect(outputName, x, y, w, h) {
+        root.dismissOutput = outputName || "";
+        root.dismissX = x;
+        root.dismissY = y;
+        root.dismissW = Math.max(0, w);
+        root.dismissH = Math.max(0, h);
+    }
+
+    function clearDismissRect() {
+        root.dismissOutput = "";
+        root.dismissW = 0;
+        root.dismissH = 0;
+    }
 
     function toggleWifi() {
         root.pending = "wifi";
@@ -43,6 +65,8 @@ Item {
             root.wifiOpen = true;
         } else if (!outputName || outputName === root.focusedOutput) {
             root.wifiOpen = false;
+            if (!root.btOpen)
+                root.clearDismissRect();
         }
     }
 
@@ -54,6 +78,8 @@ Item {
             root.btOpen = true;
         } else if (!outputName || outputName === root.focusedOutput) {
             root.btOpen = false;
+            if (!root.wifiOpen)
+                root.clearDismissRect();
         }
     }
 

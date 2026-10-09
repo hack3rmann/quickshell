@@ -10,6 +10,7 @@ PopupWindow {
     id: root
 
     property var anchorItem: null
+    property string screenName: ""
     property bool isOpen: false
     property var pskTarget: null
     property int focusIndex: -1
@@ -58,6 +59,15 @@ PopupWindow {
         radius: Theme.radius
     }
 
+    function syncDismissHole() {
+        if (!root.isOpen || blurPad.width <= 0 || blurPad.height <= 0) {
+            BarMenus.clearDismissRect();
+            return;
+        }
+        const p = blurPad.mapToGlobal(0, 0);
+        BarMenus.setDismissRect(root.screenName, p.x, p.y, blurPad.width, blurPad.height);
+    }
+
     function open() {
         if (!root.anchorItem)
             return;
@@ -68,6 +78,8 @@ PopupWindow {
         root.blurActive = true;
         blurKick.restart();
         reveal.show();
+        dismissSync.restart();
+        dismissSyncLate.restart();
     }
 
     function close() {
@@ -79,6 +91,7 @@ PopupWindow {
         root.resetFocus();
         root.isOpen = false;
         root.blurActive = false;
+        BarMenus.clearDismissRect();
         reveal.hide();
         closeTimer.restart();
     }
@@ -232,6 +245,25 @@ PopupWindow {
         }
     }
 
+    Timer {
+        id: dismissSync
+        interval: 16
+        repeat: false
+        onTriggered: root.syncDismissHole()
+    }
+
+    Timer {
+        id: dismissSyncLate
+        interval: 64
+        repeat: false
+        onTriggered: root.syncDismissHole()
+    }
+
+    onXChanged: if (root.isOpen)
+        dismissSync.restart()
+    onYChanged: if (root.isOpen)
+        dismissSync.restart()
+
     readonly property var sortedNetworks: {
         const dev = root.wifiDevice;
         const raw = dev && dev.networks ? (dev.networks.values || []) : [];
@@ -325,11 +357,19 @@ PopupWindow {
         onWidthChanged: {
             if (root.blurActive)
                 root.blurGen++;
+            if (root.isOpen)
+                dismissSync.restart();
         }
         onHeightChanged: {
             if (root.blurActive)
                 root.blurGen++;
+            if (root.isOpen)
+                dismissSync.restart();
         }
+        onXChanged: if (root.isOpen)
+            dismissSync.restart()
+        onYChanged: if (root.isOpen)
+            dismissSync.restart()
 
         PopupReveal {
             id: reveal

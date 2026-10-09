@@ -93,5 +93,6 @@ Item {
     BluetoothPopup {
         id: popup
         anchorItem: hit
+        screenName: root.screenName
     }
 }
