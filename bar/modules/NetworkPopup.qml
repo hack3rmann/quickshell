@@ -39,8 +39,9 @@ PopupWindow {
     anchor.adjustment: PopupAdjustment.All
     anchor.margins.bottom: -Theme.popupGap
 
-    implicitWidth: frame.implicitWidth
-    implicitHeight: frame.implicitHeight
+    // Size to the unscaled blur pad so blur matches the full panel, not a scaled reveal pose.
+    implicitWidth: blurPad.width
+    implicitHeight: blurPad.height
 
     property bool blurActive: false
     property int blurGen: 0
@@ -53,7 +54,7 @@ PopupWindow {
 
     Region {
         id: blurRegion
-        item: frame
+        item: blurPad
         radius: Theme.radius
     }
 
@@ -316,31 +317,45 @@ PopupWindow {
         root.pskTarget = null;
     }
 
-    PopupReveal {
-        id: reveal
+    Item {
+        id: blurPad
         width: frame.implicitWidth
         height: frame.implicitHeight
-        implicitWidth: width
-        implicitHeight: height
 
-        Rectangle {
-            id: frame
-            implicitWidth: root.panelWidth
-            implicitHeight: contentCol.implicitHeight + Theme.menuPad * 2
-            width: implicitWidth
-            height: implicitHeight
-            radius: Theme.radius
-            color: Theme.panelBg
-            border.width: Theme.borderWidth
-            border.color: Theme.panelBorder
-            clip: true
+        onWidthChanged: {
+            if (root.blurActive)
+                root.blurGen++;
+        }
+        onHeightChanged: {
+            if (root.blurActive)
+                root.blurGen++;
+        }
 
-            Column {
-                id: contentCol
-                x: Theme.menuPad
-                y: Theme.menuPad
-                width: root.panelWidth - Theme.menuPad * 2
-                spacing: Theme.menuPad * 1.5
+        PopupReveal {
+            id: reveal
+            width: parent.width
+            height: parent.height
+            implicitWidth: width
+            implicitHeight: height
+
+            Rectangle {
+                id: frame
+                implicitWidth: root.panelWidth
+                implicitHeight: contentCol.implicitHeight + Theme.menuPad * 2
+                width: implicitWidth
+                height: implicitHeight
+                radius: Theme.radius
+                color: Theme.panelBg
+                border.width: Theme.borderWidth
+                border.color: Theme.panelBorder
+                clip: true
+
+                Column {
+                    id: contentCol
+                    x: Theme.menuPad
+                    y: Theme.menuPad
+                    width: root.panelWidth - Theme.menuPad * 2
+                    spacing: Theme.menuPad * 1.5
 
             // Header
             RowLayout {
@@ -734,6 +749,7 @@ PopupWindow {
                     }
                 }
             }
+        }
         }
         }
     }

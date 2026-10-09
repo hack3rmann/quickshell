@@ -113,10 +113,19 @@ PanelWindow {
         }
     }
 
-    // Toast timeout only hides the popup. The notification stays tracked in the
-    // center until the user dismisses it (GNOME/swaync-style persistence).
+    // Toast timeout only hides the popup. Persistent notifications stay tracked
+    // in the center; transient ones are expired so they don't linger.
     function hideToast(notif) {
         root.removeToast(notif);
+        if (notif && notif.transient) {
+            try {
+                notif.expire();
+            } catch (e) {
+                try {
+                    notif.dismiss();
+                } catch (e2) {}
+            }
+        }
     }
 
     Connections {

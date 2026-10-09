@@ -125,7 +125,20 @@ PanelWindow {
         const n = root.notifList[idx];
         if (!n || !n.actions)
             return 0;
-        return n.actions.length || 0;
+        // Match NotificationActions: skip default / blank-label body-click actions.
+        const raw = n.actions;
+        let count = 0;
+        for (let i = 0; i < raw.length; i++) {
+            const a = raw[i];
+            if (!a)
+                continue;
+            const id = String(a.identifier || "");
+            const text = String(a.text || "").trim();
+            if (id === "default" || text.length === 0)
+                continue;
+            count++;
+        }
+        return count;
     }
 
     function ensureIndexVisible(idx) {

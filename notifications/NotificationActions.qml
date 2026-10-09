@@ -12,9 +12,26 @@ Item {
 
     signal invoked
 
-    readonly property bool hasActions: !!(notification && notification.actions && notification.actions.length)
-    readonly property var actionModel: notification ? (notification.actions || []) : []
-    readonly property int actionCount: actionModel.length
+    // "default" / blank labels are body-click actions — not separate chips.
+    readonly property var chipActions: {
+        const raw = notification ? (notification.actions || []) : [];
+        const out = [];
+        for (let i = 0; i < raw.length; i++) {
+            const a = raw[i];
+            if (!a)
+                continue;
+            const id = String(a.identifier || "");
+            const text = String(a.text || "").trim();
+            if (id === "default" || text.length === 0)
+                continue;
+            out.push(a);
+        }
+        return out;
+    }
+
+    readonly property bool hasActions: chipActions.length > 0
+    readonly property var actionModel: chipActions
+    readonly property int actionCount: chipActions.length
 
     visible: hasActions
     implicitWidth: width

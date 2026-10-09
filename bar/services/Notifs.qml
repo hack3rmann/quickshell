@@ -33,7 +33,8 @@ Item {
         inlineReplySupported: false
 
         onNotification: notif => {
-            notif.tracked = true;
+            // Transient hints skip the notification center / persistence list.
+            notif.tracked = !notif.transient;
             if (!root.dnd)
                 root.toastRequested(notif);
         }

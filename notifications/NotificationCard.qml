@@ -19,8 +19,26 @@ Rectangle {
     readonly property real iconSize: Math.round((compact ? 18 : 24) * Theme.uiScale / 1.5)
     readonly property real closeSize: Math.round((compact ? 20 : 24) * Theme.uiScale / 1.5)
     readonly property real actionHeight: compact ? Math.round(22 * Theme.uiScale / 1.5) : Theme.menuRowHeight
-    readonly property bool hasActions: !!(notification && notification.actions && notification.actions.length)
-    readonly property int actionCount: hasActions ? notification.actions.length : 0
+    readonly property bool hasActions: actions.hasActions
+    readonly property int actionCount: actions.actionCount
+    // Freedesktop "default" / blank-label action — invoke by clicking the card body.
+    readonly property var defaultAction: {
+        const raw = notification ? (notification.actions || []) : [];
+        let fallback = null;
+        for (let i = 0; i < raw.length; i++) {
+            const a = raw[i];
+            if (!a)
+                continue;
+            const id = String(a.identifier || "");
+            const text = String(a.text || "").trim();
+            if (id === "default")
+                return a;
+            if (!fallback && text.length === 0)
+                fallback = a;
+        }
+        return fallback;
+    }
+    readonly property bool bodyClickable: !!defaultAction
     // Center ring while hovered or keyboard-selected; clears when neither.
     readonly property bool showFocusRing: !compact && (focused || hover.hovered)
 
@@ -101,6 +119,23 @@ Rectangle {
                 easing.type: Easing.OutCubic
             }
         }
+    }
+
+    TapHandler {
+        enabled: root.bodyClickable
+        acceptedButtons: Qt.LeftButton
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: root.invokeDefaultAction()
+    }
+
+    function invokeDefaultAction() {
+        if (!root.defaultAction)
+            return false;
+        try {
+            root.defaultAction.invoke();
+        } catch (e) {}
+        root.closeRequested();
+        return true;
     }
 
     function iconCandidates() {
@@ -239,6 +274,8 @@ Rectangle {
     }
 
     function invokeFocusedAction() {
-        return actions.invokeFocused();
+        if (actions.invokeFocused())
+            return true;
+        return root.invokeDefaultAction();
     }
 }
