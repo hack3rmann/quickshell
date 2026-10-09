@@ -20,6 +20,15 @@ Item {
     readonly property real shearPad: Math.abs(root.skew) * cardH
 
     transformOrigin: Item.Center
+    // Subtle hover grow — stacks with PathView's selected scale on the parent.
+    scale: hit.containsMouse ? 1.06 : 1.0
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.animFast
+            easing.type: Easing.OutCubic
+        }
+    }
 
     Item {
         id: skewBox
@@ -73,8 +82,10 @@ Item {
         }
 
         MouseArea {
+            id: hit
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
             acceptedButtons: Qt.LeftButton
             onClicked: mouse => {
                 const allMonitors = !(mouse.modifiers & Qt.ShiftModifier);
