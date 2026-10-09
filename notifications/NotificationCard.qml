@@ -8,6 +8,8 @@ Rectangle {
 
     property var notification: null
     property bool compact: false
+    property bool focused: false
+    property int focusedActionIndex: -1
     signal dismissRequested
     signal closeRequested
 
@@ -16,14 +18,22 @@ Rectangle {
     readonly property real closeSize: Math.round((compact ? 20 : 24) * Theme.uiScale / 1.5)
     readonly property real actionHeight: compact ? Math.round(22 * Theme.uiScale / 1.5) : Theme.menuRowHeight
     readonly property bool hasActions: !!(notification && notification.actions && notification.actions.length)
+    readonly property int actionCount: hasActions ? notification.actions.length : 0
 
     radius: Theme.radius
     color: Theme.panelBg
     border.width: Theme.borderWidth
-    border.color: Theme.panelBorder
+    border.color: focused ? Theme.text : Theme.panelBorder
     clip: true
-    scale: hover.containsMouse ? 1.015 : 1.0
+    scale: hover.containsMouse || focused ? 1.015 : 1.0
     transformOrigin: Item.Center
+
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Theme.animFast
+            easing.type: Easing.OutCubic
+        }
+    }
 
     implicitWidth: Math.round(360 * Theme.uiScale / 1.5)
     implicitHeight: content.implicitHeight + cardPad * 2
@@ -44,7 +54,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         color: Theme.selectBg
-        opacity: hover.containsMouse ? 1 : 0
+        opacity: hover.containsMouse || root.focused ? 1 : 0
         z: -1
 
         Behavior on opacity {
@@ -178,13 +188,19 @@ Rectangle {
         }
 
         NotificationActions {
+            id: actions
             visible: root.hasActions
             width: parent.width
             height: visible ? implicitHeight : 0
             notification: root.notification
             cardPad: root.cardPad
             actionHeight: root.actionHeight
+            focusedIndex: root.focused ? root.focusedActionIndex : -1
             onInvoked: root.closeRequested()
         }
+    }
+
+    function invokeFocusedAction() {
+        return actions.invokeFocused();
     }
 }

@@ -7,11 +7,14 @@ Item {
     property var notification: null
     property real cardPad: Theme.menuPad
     property real actionHeight: Theme.menuRowHeight
+    // -1 = none keyboard-focused
+    property int focusedIndex: -1
 
     signal invoked
 
     readonly property bool hasActions: !!(notification && notification.actions && notification.actions.length)
     readonly property var actionModel: notification ? (notification.actions || []) : []
+    readonly property int actionCount: actionModel.length
 
     visible: hasActions
     implicitWidth: width
@@ -23,6 +26,13 @@ Item {
             action.invoke();
         } catch (e) {}
         root.invoked();
+    }
+
+    function invokeFocused() {
+        if (focusedIndex < 0 || focusedIndex >= actionCount)
+            return false;
+        root.runAction(actionModel[focusedIndex]);
+        return true;
     }
 
     Flow {
@@ -37,6 +47,9 @@ Item {
             MouseArea {
                 id: chip
                 required property var modelData
+                required property int index
+                readonly property bool keyFocused: root.focusedIndex === index
+
                 implicitWidth: chipLabel.implicitWidth + root.cardPad * 2
                 implicitHeight: root.actionHeight
                 cursorShape: Qt.PointingHandCursor
@@ -46,9 +59,9 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: Math.max(4, Theme.radius - 4)
-                    color: chip.containsMouse ? Theme.selectBg : Qt.rgba(1, 1, 1, 0.06)
-                    border.width: Math.max(1, Math.round(Theme.borderWidth * 0.75))
-                    border.color: chip.containsMouse ? Theme.panelBorder : Qt.rgba(1, 1, 1, 0.16)
+                    color: chip.keyFocused || chip.containsMouse ? Theme.selectBg : Qt.rgba(1, 1, 1, 0.06)
+                    border.width: Math.max(1, Math.round(Theme.borderWidth * (chip.keyFocused ? 1.0 : 0.75)))
+                    border.color: chip.keyFocused ? Theme.text : (chip.containsMouse ? Theme.panelBorder : Qt.rgba(1, 1, 1, 0.16))
 
                     Behavior on color {
                         ColorAnimation {
@@ -68,7 +81,7 @@ Item {
                     id: chipLabel
                     anchors.centerIn: parent
                     text: modelData.text || "Action"
-                    color: chip.containsMouse ? Theme.text : Theme.muted
+                    color: chip.keyFocused || chip.containsMouse ? Theme.text : Theme.muted
                     font.family: Theme.fontFamily
                     font.pointSize: Theme.menuFontPointSize * 0.9
                     font.bold: true

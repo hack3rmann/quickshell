@@ -9,12 +9,16 @@ PanelWindow {
     id: root
 
     property bool opened: false
+    // -1 = nothing keyboard-focused yet
+    property int focusIndex: -1
+    property int actionIndex: -1
 
     signal closeRequested
 
     readonly property real panelWidth: Math.round(420 * Theme.uiScale / 1.5)
     readonly property real listMaxHeight: Math.round(420 * Theme.uiScale / 1.5)
     readonly property real stackTop: Theme.marginTop + Theme.barHeight + Theme.popupGap + Theme.menuPad
+    readonly property int notifCount: notifList.length
 
     anchors {
         left: true
@@ -67,12 +71,112 @@ PanelWindow {
     }
 
     onOpenedChanged: {
+        root.resetFocus();
         if (opened) {
             blurKick.restart();
             syncCenterHeight();
         } else {
             Notifs.centerPanelHeight = 0;
         }
+    }
+
+    onNotifCountChanged: root.clampFocus()
+
+    function resetFocus() {
+        root.focusIndex = -1;
+        root.actionIndex = -1;
+    }
+
+    function clampFocus() {
+        const n = root.notifCount;
+        if (n <= 0) {
+            root.resetFocus();
+            return;
+        }
+        if (root.focusIndex >= n)
+            root.focusIndex = n - 1;
+        root.clampActionFocus();
+    }
+
+    function clampActionFocus() {
+        const count = root.focusedActionCount();
+        if (count <= 0 || root.actionIndex >= count)
+            root.actionIndex = -1;
+    }
+
+    function focusedActionCount() {
+        if (root.focusIndex < 0 || root.focusIndex >= root.notifCount)
+            return 0;
+        const n = root.notifList[root.focusIndex];
+        if (!n || !n.actions)
+            return 0;
+        return n.actions.length || 0;
+    }
+
+    function ensureFocusedVisible() {
+        if (root.focusIndex < 0)
+            return;
+        const item = listRepeater.itemAt(root.focusIndex);
+        if (!item)
+            return;
+        const top = item.y;
+        const bottom = item.y + item.height;
+        if (top < flick.contentY)
+            flick.contentY = Math.max(0, top);
+        else if (bottom > flick.contentY + flick.height)
+            flick.contentY = Math.max(0, bottom - flick.height);
+    }
+
+    function selectDown() {
+        const n = root.notifCount;
+        if (n <= 0)
+            return;
+        if (root.focusIndex < 0)
+            root.focusIndex = 0;
+        else
+            root.focusIndex = Math.min(n - 1, root.focusIndex + 1);
+        root.actionIndex = -1;
+        root.ensureFocusedVisible();
+    }
+
+    function selectUp() {
+        const n = root.notifCount;
+        if (n <= 0)
+            return;
+        if (root.focusIndex < 0)
+            root.focusIndex = n - 1;
+        else
+            root.focusIndex = Math.max(0, root.focusIndex - 1);
+        root.actionIndex = -1;
+        root.ensureFocusedVisible();
+    }
+
+    function selectActionRight() {
+        const count = root.focusedActionCount();
+        if (count <= 0)
+            return;
+        if (root.actionIndex < 0)
+            root.actionIndex = 0;
+        else
+            root.actionIndex = Math.min(count - 1, root.actionIndex + 1);
+    }
+
+    function selectActionLeft() {
+        const count = root.focusedActionCount();
+        if (count <= 0)
+            return;
+        if (root.actionIndex < 0)
+            root.actionIndex = count - 1;
+        else
+            root.actionIndex = Math.max(0, root.actionIndex - 1);
+    }
+
+    function activateFocusedAction() {
+        if (root.focusIndex < 0 || root.actionIndex < 0)
+            return;
+        const card = listRepeater.itemAt(root.focusIndex);
+        if (card && card.invokeFocusedAction)
+            card.invokeFocusedAction();
     }
 
     function syncCenterHeight() {
@@ -113,6 +217,42 @@ PanelWindow {
         sequence: "C"
         enabled: root.opened
         onActivated: Notifs.clearAll()
+    }
+
+    Shortcut {
+        sequence: "J"
+        enabled: root.opened
+        onActivated: root.selectDown()
+    }
+
+    Shortcut {
+        sequence: "K"
+        enabled: root.opened
+        onActivated: root.selectUp()
+    }
+
+    Shortcut {
+        sequence: "L"
+        enabled: root.opened
+        onActivated: root.selectActionRight()
+    }
+
+    Shortcut {
+        sequence: "H"
+        enabled: root.opened
+        onActivated: root.selectActionLeft()
+    }
+
+    Shortcut {
+        sequence: "Return"
+        enabled: root.opened
+        onActivated: root.activateFocusedAction()
+    }
+
+    Shortcut {
+        sequence: "Enter"
+        enabled: root.opened
+        onActivated: root.activateFocusedAction()
     }
 
     readonly property var notifList: {
@@ -378,13 +518,17 @@ PanelWindow {
                     }
 
                     Repeater {
+                        id: listRepeater
                         model: root.notifList
 
                         NotificationCard {
                             required property var modelData
+                            required property int index
                             width: listCol.width
                             notification: modelData
                             compact: false
+                            focused: root.focusIndex === index
+                            focusedActionIndex: focused ? root.actionIndex : -1
                             onDismissRequested: {
                                 try {
                                     modelData.dismiss();
