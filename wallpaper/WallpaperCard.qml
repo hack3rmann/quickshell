@@ -71,13 +71,6 @@ Item {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.width: root.selected ? Math.max(2, Theme.borderWidth + 1) : Theme.borderWidth
-            border.color: root.selected ? Theme.text : Theme.panelBorder
-        }
-
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor

@@ -18,6 +18,8 @@ PanelWindow {
     readonly property real cardSkew: 0.32
     readonly property real cardPitch: cardWidth
     readonly property real selectedScale: 1.55
+    // Positive X-shear shifts visual mass right — bias the PathView highlight left to compensate.
+    readonly property real centerBiasX: Math.round(cardHeight * cardSkew * 0.45)
     readonly property string selectedName: {
         if (!opened || Wallpapers.count <= 0)
             return "";
@@ -173,10 +175,10 @@ PanelWindow {
 
                     path: Path {
                         // Length = pitch * pathItemCount so adjacent card centers are one pitch apart.
-                        startX: pathView.width * 0.5 - root.cardPitch * pathView.pathItemCount * 0.5
+                        startX: pathView.width * 0.5 - root.centerBiasX - root.cardPitch * pathView.pathItemCount * 0.5
                         startY: pathView.height * 0.5
                         PathLine {
-                            x: pathView.width * 0.5 + root.cardPitch * pathView.pathItemCount * 0.5
+                            x: pathView.width * 0.5 - root.centerBiasX + root.cardPitch * pathView.pathItemCount * 0.5
                             y: pathView.height * 0.5
                         }
                     }
