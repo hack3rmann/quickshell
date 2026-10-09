@@ -307,8 +307,11 @@ PanelWindow {
     readonly property var notifList: {
         const raw = Notifs.notifications ? (Notifs.notifications.values || []) : [];
         const list = [];
-        for (let i = 0; i < raw.length; i++)
-            list.push(raw[i]);
+        for (let i = 0; i < raw.length; i++) {
+            const n = raw[i];
+            if (n && !n.transient)
+                list.push(n);
+        }
         list.reverse();
         return list;
     }

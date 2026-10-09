@@ -14,9 +14,15 @@ Item {
     property real centerPanelHeight: 0
 
     readonly property var notifications: server.trackedNotifications
+    // Badge / center only count persistent (non-transient) notifications.
     readonly property int count: {
         const vals = server.trackedNotifications ? (server.trackedNotifications.values || []) : [];
-        return vals.length;
+        let n = 0;
+        for (let i = 0; i < vals.length; i++) {
+            if (vals[i] && !vals[i].transient)
+                n++;
+        }
+        return n;
     }
 
     NotificationServer {
@@ -33,8 +39,12 @@ Item {
         inlineReplySupported: false
 
         onNotification: notif => {
-            // Transient hints skip the notification center / persistence list.
-            notif.tracked = !notif.transient;
+            // tracked=false dismisses immediately — keep alive for toasts, then
+            // expire/dismiss when the floating toast goes away. Center filters
+            // out transient so they never persist in the notification area.
+            if (notif.transient && root.dnd)
+                return;
+            notif.tracked = true;
             if (!root.dnd)
                 root.toastRequested(notif);
         }

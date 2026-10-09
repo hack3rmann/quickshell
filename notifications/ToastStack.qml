@@ -113,8 +113,8 @@ PanelWindow {
         }
     }
 
-    // Toast timeout only hides the popup. Persistent notifications stay tracked
-    // in the center; transient ones are expired so they don't linger.
+    // Toast timeout: persistent stay tracked for the center; transient are
+    // toast-only — expire/dismiss so they leave trackedNotifications.
     function hideToast(notif) {
         root.removeToast(notif);
         if (notif && notif.transient) {
@@ -190,7 +190,8 @@ PanelWindow {
                 transformOrigin: Item.Top
 
                 onDismissRequested: root.dismissToast(model.notification)
-                onCloseRequested: root.removeToast(model.notification)
+                // Action invoke / body click — drop toast; expire if toast-only.
+                onCloseRequested: root.hideToast(model.notification)
 
                 Timer {
                     interval: Notifs.timeoutMsFor(card.notification)
