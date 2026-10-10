@@ -10,6 +10,8 @@ Item {
     property int value: 0
     property bool muted: false
     property bool dragging: false
+    // 150% track unlocked by dragging past 100%; cleared when the OSD hides.
+    property bool volumeExpanded: false
 
     readonly property int hideMs: 1500
     readonly property int volumeMax: 150
@@ -28,8 +30,14 @@ Item {
         root.reveal();
     }
 
+    function expandVolumeScale() {
+        if (root.kind === "volume")
+            root.volumeExpanded = true;
+    }
+
     function applyVolume(level) {
-        const v = Math.max(0, Math.min(root.volumeMax, Math.round(level)));
+        const cap = root.volumeExpanded ? root.volumeMax : 100;
+        const v = Math.max(0, Math.min(cap, Math.round(level)));
         root.kind = "volume";
         root.value = v;
         root.muted = false;
@@ -68,6 +76,7 @@ Item {
         if (root.dragging)
             return;
         root.showing = false;
+        root.volumeExpanded = false;
     }
 
     Timer {

@@ -8,19 +8,20 @@ import qs.osd
 PanelWindow {
     id: root
 
-    readonly property real pillWidth: Math.round(280 * Theme.uiScale / 1.5)
+    readonly property real basePillWidth: Math.round(280 * Theme.uiScale / 1.5)
+    // Grow to the right when boost scale unlocks so the 100% point stays put under the cursor.
+    readonly property real pillWidth: root.basePillWidth * (Osd.kind === "volume" && Osd.volumeExpanded ? 1.5 : 1)
     readonly property real pillPad: Math.round(Theme.menuPad * 1.1)
     readonly property real barHeight: Math.round(10 * Theme.uiScale / 1.5)
     readonly property real bottomMargin: Math.round(36 * Theme.uiScale / 1.5)
-    readonly property real trackMax: Osd.kind === "volume" ? Osd.volumeMax : 100
+    readonly property real trackMax: (Osd.kind === "volume" && Osd.volumeExpanded) ? Osd.volumeMax : 100
     readonly property bool overHundred: Osd.kind === "volume" && !Osd.muted && Osd.value > 100
     readonly property real fillFrac: {
         if (Osd.kind === "volume" && Osd.muted)
             return 0;
         return Math.max(0, Math.min(1, Osd.value / root.trackMax));
     }
-    // 100% mark on the 0–150 volume track (absent for brightness).
-    readonly property real hundredFrac: Osd.kind === "volume" ? (100 / Osd.volumeMax) : -1
+    readonly property real hundredFrac: (Osd.kind === "volume" && Osd.volumeExpanded) ? (100 / Osd.volumeMax) : -1
 
     anchors {
         left: true
@@ -79,6 +80,9 @@ PanelWindow {
         function onMutedChanged() {
             root.blurGen++;
         }
+        function onVolumeExpandedChanged() {
+            root.blurGen++;
+        }
     }
 
     readonly property string iconText: {
@@ -106,16 +110,27 @@ PanelWindow {
     }
 
     function applyAt(x, width) {
-        const level = root.levelFromX(x, width);
-        if (Osd.kind === "brightness")
-            Osd.applyBrightness(level);
-        else
+        if (Osd.kind === "brightness") {
+            Osd.applyBrightness(root.levelFromX(x, width));
+            return;
+        }
+
+        if (!Osd.volumeExpanded) {
+            const level = root.levelFromX(x, width);
             Osd.applyVolume(level);
+            // Unlock 1.5× boost scale once the drag reaches the right edge.
+            if (width > 0 && x / width >= 0.98)
+                Osd.expandVolumeScale();
+            return;
+        }
+
+        Osd.applyVolume(root.levelFromX(x, width));
     }
 
     Rectangle {
         id: pill
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Left edge stays at the unscaled centered position so growth extends rightward.
+        x: parent.width / 2 - root.basePillWidth / 2
         width: root.pillWidth
         implicitHeight: content.implicitHeight + root.pillPad * 2
         radius: Theme.radius
@@ -126,6 +141,12 @@ PanelWindow {
         scale: Osd.showing ? 1 : Theme.toastScaleFrom
         transformOrigin: Item.Bottom
 
+        Behavior on width {
+            NumberAnimation {
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
+            }
+        }
         Behavior on opacity {
             NumberAnimation {
                 duration: Theme.animToast
@@ -159,7 +180,6 @@ PanelWindow {
             Item {
                 id: trackSlot
                 Layout.fillWidth: true
-                // Taller hit target than the visual bar.
                 Layout.preferredHeight: Math.max(root.barHeight, Math.round(22 * Theme.uiScale / 1.5))
 
                 Rectangle {
@@ -196,7 +216,6 @@ PanelWindow {
                         }
                     }
 
-                    // 100% marker on the volume 0–150 track.
                     Rectangle {
                         visible: root.hundredFrac > 0
                         anchors {
