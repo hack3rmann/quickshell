@@ -607,10 +607,12 @@ PanelWindow {
                                     modelData.dismiss();
                                 } catch (e) {}
                             }
+                            // Activation (body click / Enter / action chip) — dismiss and close the center.
                             onCloseRequested: {
                                 try {
                                     modelData.dismiss();
                                 } catch (e) {}
+                                root.requestClose();
                             }
                         }
                     }
