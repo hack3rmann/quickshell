@@ -15,6 +15,10 @@ PanelWindow {
     property var results: []
     // Grows to 2× list height once the selection reaches the 10th row.
     property bool listExpanded: false
+    // Ignore hover/click until the pointer actually moves after open.
+    property bool mouseArmed: false
+    property real armX: -1
+    property real armY: -1
 
     signal closeRequested
 
@@ -24,6 +28,24 @@ PanelWindow {
     onSelectedIndexChanged: {
         if (selectedIndex >= 9)
             listExpanded = true;
+    }
+
+    function resetMouseArm() {
+        root.mouseArmed = false;
+        root.armX = -1;
+        root.armY = -1;
+    }
+
+    function noteMousePos(x, y) {
+        if (root.mouseArmed)
+            return;
+        if (root.armX < 0) {
+            root.armX = x;
+            root.armY = y;
+            return;
+        }
+        if (x !== root.armX || y !== root.armY)
+            root.mouseArmed = true;
     }
 
     anchors {
@@ -79,6 +101,7 @@ PanelWindow {
 
     onOpenedChanged: {
         if (opened) {
+            root.resetMouseArm();
             listExpanded = false;
             searchField.text = "";
             refreshResults();
@@ -95,7 +118,13 @@ PanelWindow {
             searchField.focus = false;
             results = [];
             selectedIndex = -1;
+            root.resetMouseArm();
         }
+    }
+
+    HoverHandler {
+        enabled: root.opened
+        onPointChanged: root.noteMousePos(point.position.x, point.position.y)
     }
 
     Timer {
@@ -192,6 +221,7 @@ PanelWindow {
     MouseArea {
         anchors.fill: parent
         visible: root.opened
+        enabled: root.opened && root.mouseArmed
         onClicked: root.requestClose()
     }
 
@@ -228,6 +258,7 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
+            enabled: root.mouseArmed
             onClicked: searchField.forceActiveFocus()
         }
 
@@ -382,8 +413,14 @@ PanelWindow {
 
                     MouseArea {
                         anchors.fill: parent
+                        enabled: root.mouseArmed
                         hoverEnabled: true
                         onEntered: root.selectedIndex = row.index
+                        // Enabling mid-hover does not re-fire entered — sync then.
+                        onEnabledChanged: {
+                            if (enabled && containsMouse)
+                                root.selectedIndex = row.index;
+                        }
                         onClicked: {
                             root.selectedIndex = row.index;
                             root.activateSelected();
