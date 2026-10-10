@@ -19,7 +19,9 @@ Item {
     function showVolume(level, isMuted) {
         root.kind = "volume";
         root.value = Math.max(0, Math.min(root.volumeMax, Math.round(level)));
-        root.muted = !!isMuted;
+        // IPC may pass a real bool or the strings "true"/"false" (non-empty
+        // "false" is truthy in JS — never use !!isMuted alone).
+        root.muted = isMuted === true || isMuted === "true" || isMuted === 1;
         root.reveal();
     }
 
