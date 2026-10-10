@@ -219,11 +219,14 @@ PanelWindow {
         if (!card)
             return;
         if (root.actionIndex >= 0 && card.invokeFocusedAction) {
+            root.requestClose();
             card.invokeFocusedAction();
             return;
         }
-        if (card.invokeDefaultAction)
-            card.invokeDefaultAction();
+        if (!card.bodyClickable)
+            return;
+        root.requestClose();
+        card.invokeDefaultAction();
     }
 
     function dismissFocused() {
@@ -609,10 +612,10 @@ PanelWindow {
                             }
                             // Activation (body click / Enter / action chip) — dismiss and close the center.
                             onCloseRequested: {
+                                root.requestClose();
                                 try {
                                     modelData.dismiss();
                                 } catch (e) {}
-                                root.requestClose();
                             }
                         }
                     }

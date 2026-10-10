@@ -131,10 +131,12 @@ Rectangle {
     function invokeDefaultAction() {
         if (!root.defaultAction)
             return false;
+        // Emit before invoke — activation often dismisses the notif and
+        // destroys this card synchronously, which would skip a trailing signal.
+        root.closeRequested();
         try {
             root.defaultAction.invoke();
         } catch (e) {}
-        root.closeRequested();
         return true;
     }
 
