@@ -10,8 +10,17 @@ PanelWindow {
 
     readonly property real pillWidth: Math.round(280 * Theme.uiScale / 1.5)
     readonly property real pillPad: Math.round(Theme.menuPad * 1.1)
-    readonly property real barHeight: Math.round(8 * Theme.uiScale / 1.5)
+    readonly property real barHeight: Math.round(10 * Theme.uiScale / 1.5)
     readonly property real bottomMargin: Math.round(36 * Theme.uiScale / 1.5)
+    readonly property real trackMax: Osd.kind === "volume" ? Osd.volumeMax : 100
+    readonly property bool overHundred: Osd.kind === "volume" && !Osd.muted && Osd.value > 100
+    readonly property real fillFrac: {
+        if (Osd.kind === "volume" && Osd.muted)
+            return 0;
+        return Math.max(0, Math.min(1, Osd.value / root.trackMax));
+    }
+    // 100% mark on the 0–150 volume track (absent for brightness).
+    readonly property real hundredFrac: Osd.kind === "volume" ? (100 / Osd.volumeMax) : -1
 
     anchors {
         left: true
@@ -89,10 +98,19 @@ PanelWindow {
         return "󰕿";
     }
 
-    readonly property real fillFrac: {
-        if (Osd.kind === "volume" && Osd.muted)
+    function levelFromX(x, width) {
+        if (width <= 0)
             return 0;
-        return Math.max(0, Math.min(1, Osd.value / 100));
+        const frac = Math.max(0, Math.min(1, x / width));
+        return Math.round(frac * root.trackMax);
+    }
+
+    function applyAt(x, width) {
+        const level = root.levelFromX(x, width);
+        if (Osd.kind === "brightness")
+            Osd.applyBrightness(level);
+        else
+            Osd.applyVolume(level);
     }
 
     Rectangle {
@@ -131,7 +149,7 @@ PanelWindow {
 
             Text {
                 text: root.iconText
-                color: Theme.text
+                color: root.overHundred ? Theme.urgent : Theme.text
                 font.family: Theme.fontFamily
                 font.pointSize: Theme.fontPointSize
                 Layout.preferredWidth: Math.round(22 * Theme.uiScale / 1.5)
@@ -139,15 +157,21 @@ PanelWindow {
             }
 
             Item {
+                id: trackSlot
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.barHeight
+                // Taller hit target than the visual bar.
+                Layout.preferredHeight: Math.max(root.barHeight, Math.round(22 * Theme.uiScale / 1.5))
 
                 Rectangle {
-                    anchors.fill: parent
+                    id: track
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: root.barHeight
                     radius: height / 2
                     color: Theme.selectBg
 
                     Rectangle {
+                        id: fill
                         anchors {
                             left: parent.left
                             top: parent.top
@@ -155,25 +179,62 @@ PanelWindow {
                         }
                         width: parent.width * root.fillFrac
                         radius: parent.radius
-                        color: Theme.text
+                        color: root.overHundred ? Theme.urgent : Theme.text
                         opacity: Osd.muted ? 0.35 : 0.9
 
                         Behavior on width {
+                            enabled: !Osd.dragging
                             NumberAnimation {
                                 duration: Theme.animFast
                                 easing.type: Easing.OutCubic
                             }
                         }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.animFast
+                            }
+                        }
                     }
+
+                    // 100% marker on the volume 0–150 track.
+                    Rectangle {
+                        visible: root.hundredFrac > 0
+                        anchors {
+                            top: parent.top
+                            bottom: parent.bottom
+                        }
+                        x: Math.round(parent.width * root.hundredFrac) - width / 2
+                        width: Math.max(2, Math.round(Theme.borderWidth))
+                        color: Theme.panelBorder
+                        opacity: 0.95
+                        z: 2
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    preventStealing: true
+                    onPressed: event => {
+                        Osd.beginDrag();
+                        root.applyAt(event.x, width);
+                    }
+                    onPositionChanged: event => {
+                        if (!pressed)
+                            return;
+                        root.applyAt(event.x, width);
+                    }
+                    onReleased: Osd.endDrag()
+                    onCanceled: Osd.endDrag()
                 }
             }
 
             Text {
                 text: (Osd.kind === "volume" && Osd.muted) ? "Muted" : (Osd.value + "%")
-                color: Theme.text
+                color: root.overHundred ? Theme.urgent : Theme.text
                 font.family: Theme.fontFamily
                 font.pointSize: Theme.fontPointSize
-                Layout.preferredWidth: Math.round(52 * Theme.uiScale / 1.5)
+                Layout.preferredWidth: Math.round(56 * Theme.uiScale / 1.5)
                 horizontalAlignment: Text.AlignRight
             }
         }
