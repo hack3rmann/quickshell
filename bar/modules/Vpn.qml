@@ -74,7 +74,7 @@ MouseArea {
     BarText {
         id: label
         anchors.centerIn: parent
-        text: "󰖂"
+        text: "󰒍"
         color: root.active ? Theme.text : Theme.muted
         scale: root.pressed ? Theme.pressScale : (root.containsMouse ? Theme.hoverScale : 1.0)
         opacity: root.busy ? 0.6 : 1.0
