@@ -262,10 +262,11 @@ PanelWindow {
                     onTextChanged: root.refreshResults()
 
                     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Down) {
+                        const ctrl = !!(event.modifiers & Qt.ControlModifier);
+                        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N)) {
                             root.moveSelection(1);
                             event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
+                        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P)) {
                             root.moveSelection(-1);
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Tab) {
