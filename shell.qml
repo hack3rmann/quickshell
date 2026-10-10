@@ -7,6 +7,7 @@ import qs.bar
 import qs.bar.modules
 import qs.notifications
 import qs.wallpaper
+import qs.osd
 
 ShellRoot {
     id: shell
@@ -112,6 +113,18 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "osd"
+
+        function volume(level: int, muted: bool): void {
+            Osd.showVolume(level, muted);
+        }
+
+        function brightness(level: int): void {
+            Osd.showBrightness(level);
+        }
+    }
+
     // One launcher surface per screen (blur stays attached when switching outputs).
     Variants {
         model: Quickshell.screens
@@ -141,6 +154,16 @@ ShellRoot {
         model: Quickshell.screens
 
         ToastStack {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // Volume / brightness OSD on every monitor (bottom-center).
+    Variants {
+        model: Quickshell.screens
+
+        OsdPopup {
             required property var modelData
             screen: modelData
         }

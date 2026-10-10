@@ -1,0 +1,3 @@
+module osd
+singleton Osd 1.0 Osd.qml
+OsdPopup 1.0 OsdPopup.qml

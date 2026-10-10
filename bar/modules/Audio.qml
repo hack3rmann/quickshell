@@ -26,10 +26,10 @@ RowLayout {
             if (event.button === Qt.RightButton)
                 Quickshell.execDetached(["pavucontrol", "-t", "3"]);
             else
-                Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/Volume.sh", "--toggle"]);
+                Quickshell.execDetached([Quickshell.env("HOME") + "/dotfiles/scripts/perl/Volume.pm", "--toggle"]);
         }
         onWheel: event => {
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/Volume.sh", event.angleDelta.y > 0 ? "--inc" : "--dec"]);
+            Quickshell.execDetached([Quickshell.env("HOME") + "/dotfiles/scripts/perl/Volume.pm", event.angleDelta.y > 0 ? "--inc" : "--dec"]);
         }
 
         Behavior on Layout.preferredWidth {
@@ -70,10 +70,10 @@ RowLayout {
             if (event.button === Qt.RightButton)
                 Quickshell.execDetached(["pavucontrol", "-t", "4"]);
             else
-                Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/Volume.sh", "--toggle-mic"]);
+                Quickshell.execDetached([Quickshell.env("HOME") + "/dotfiles/scripts/perl/Volume.pm", "--toggle-mic"]);
         }
         onWheel: event => {
-            Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/Volume.sh", event.angleDelta.y > 0 ? "--mic-inc" : "--mic-dec"]);
+            Quickshell.execDetached([Quickshell.env("HOME") + "/dotfiles/scripts/perl/Volume.pm", event.angleDelta.y > 0 ? "--mic-inc" : "--mic-dec"]);
         }
 
         Behavior on Layout.preferredWidth {
