@@ -210,6 +210,22 @@ PanelWindow {
             card.invokeFocusedAction();
     }
 
+    // Enter: focused action button if any, else same as left-click on the card body.
+    function activateFocused() {
+        const idx = root.activeIndex();
+        if (idx < 0)
+            return;
+        const card = listRepeater.itemAt(idx);
+        if (!card)
+            return;
+        if (root.actionIndex >= 0 && card.invokeFocusedAction) {
+            card.invokeFocusedAction();
+            return;
+        }
+        if (card.invokeDefaultAction)
+            card.invokeDefaultAction();
+    }
+
     function dismissFocused() {
         const idx = root.activeIndex();
         if (idx < 0)
@@ -289,13 +305,13 @@ PanelWindow {
     Shortcut {
         sequence: "Return"
         enabled: root.opened
-        onActivated: root.activateFocusedAction()
+        onActivated: root.activateFocused()
     }
 
     Shortcut {
         sequence: "Enter"
         enabled: root.opened
-        onActivated: root.activateFocusedAction()
+        onActivated: root.activateFocused()
     }
 
     Shortcut {
