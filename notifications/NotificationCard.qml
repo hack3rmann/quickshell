@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.bar
 import qs.bar.modules
 
@@ -129,17 +130,13 @@ Rectangle {
     }
 
     function invokeDefaultAction() {
-        if (!root.defaultAction)
+        if (!root.notification || !root.defaultAction)
             return false;
-        // Hold the action — invoke may close the notification and destroy us.
-        const action = root.defaultAction;
-        // Invoke BEFORE closing the center. Releasing exclusive keyboard focus
-        // can flush Qt.callLater(dismiss) and Telegram then ignores ActionInvoked.
-        try {
-            action.invoke();
-        } catch (e) {}
-        root.closeRequested();
-        return true;
+        // Shared path: ActionInvoked + niri focus-window (QS has no ActivationToken).
+        const ok = Notifs.activateDefault(root.notification);
+        if (ok && root.compact)
+            root.closeRequested();
+        return ok;
     }
 
     function iconCandidates() {
