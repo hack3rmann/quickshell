@@ -211,14 +211,39 @@ PanelWindow {
             card.invokeFocusedAction();
     }
 
+    function defaultActionFor(notif) {
+        if (!notif || !notif.actions)
+            return null;
+        const raw = notif.actions;
+        let blank = null;
+        for (let i = 0; i < raw.length; i++) {
+            const a = raw[i];
+            if (!a)
+                continue;
+            if (String(a.identifier || "") === "default")
+                return a;
+            if (!blank && String(a.text || "").trim().length === 0)
+                blank = a;
+        }
+        return blank;
+    }
+
     // Enter/Return: same as left-clicking the card body (default action).
+    // Invoke from the notification object directly so we don't depend on the
+    // delegate surviving focus-release side effects.
     function activateFocused() {
         const idx = root.activeIndex();
         if (idx < 0)
             return;
-        const card = listRepeater.itemAt(idx);
-        if (card && card.invokeDefaultAction)
-            card.invokeDefaultAction();
+        const notif = root.notifList[idx];
+        const action = root.defaultActionFor(notif);
+        if (!action)
+            return;
+        try {
+            action.invoke();
+        } catch (e) {}
+        // Close UI only — do not dismiss before/with invoke (breaks Telegram).
+        root.requestClose();
     }
 
     function dismissFocused() {
@@ -608,16 +633,10 @@ PanelWindow {
                                     modelData.dismiss();
                                 } catch (e) {}
                             }
-                            // After ActionInvoked: close the center, then dismiss if still around.
-                            onCloseRequested: {
-                                const notif = modelData;
-                                root.requestClose();
-                                Qt.callLater(() => {
-                                    try {
-                                        notif.dismiss();
-                                    } catch (e) {}
-                                });
-                            }
+                            // After ActionInvoked: just close the center. The client
+                            // (e.g. Telegram) removes the notif; dismissing here races
+                            // ActionInvoked and becomes a silent close.
+                            onCloseRequested: root.requestClose()
                         }
                     }
                 }

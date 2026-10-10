@@ -39,10 +39,10 @@ Item {
     height: implicitHeight
 
     function runAction(action) {
-        root.invoked();
         try {
             action.invoke();
         } catch (e) {}
+        root.invoked();
     }
 
     function invokeFocused() {

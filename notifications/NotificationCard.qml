@@ -133,11 +133,12 @@ Rectangle {
             return false;
         // Hold the action — invoke may close the notification and destroy us.
         const action = root.defaultAction;
-        // Close the center first (handler must not sync-dismiss), then invoke.
-        root.closeRequested();
+        // Invoke BEFORE closing the center. Releasing exclusive keyboard focus
+        // can flush Qt.callLater(dismiss) and Telegram then ignores ActionInvoked.
         try {
             action.invoke();
         } catch (e) {}
+        root.closeRequested();
         return true;
     }
 
