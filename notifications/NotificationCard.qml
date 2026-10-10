@@ -131,11 +131,12 @@ Rectangle {
     function invokeDefaultAction() {
         if (!root.defaultAction)
             return false;
-        // Emit before invoke — activation often dismisses the notif and
-        // destroys this card synchronously, which would skip a trailing signal.
+        // Hold the action — invoke may close the notification and destroy us.
+        const action = root.defaultAction;
+        // Close the center first (handler must not sync-dismiss), then invoke.
         root.closeRequested();
         try {
-            root.defaultAction.invoke();
+            action.invoke();
         } catch (e) {}
         return true;
     }

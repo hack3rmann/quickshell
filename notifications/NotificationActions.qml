@@ -39,7 +39,6 @@ Item {
     height: implicitHeight
 
     function runAction(action) {
-        // Signal first — invoke may dismiss/destroy the notification immediately.
         root.invoked();
         try {
             action.invoke();

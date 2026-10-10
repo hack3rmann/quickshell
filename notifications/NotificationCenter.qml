@@ -199,6 +199,7 @@ PanelWindow {
             root.actionIndex = Math.max(0, root.actionIndex - 1);
     }
 
+    // Space: activate the H/L-focused action chip (if any).
     function activateFocusedAction() {
         if (root.actionIndex < 0)
             return;
@@ -210,23 +211,14 @@ PanelWindow {
             card.invokeFocusedAction();
     }
 
-    // Enter: focused action button if any, else same as left-click on the card body.
+    // Enter/Return: same as left-clicking the card body (default action).
     function activateFocused() {
         const idx = root.activeIndex();
         if (idx < 0)
             return;
         const card = listRepeater.itemAt(idx);
-        if (!card)
-            return;
-        if (root.actionIndex >= 0 && card.invokeFocusedAction) {
-            root.requestClose();
-            card.invokeFocusedAction();
-            return;
-        }
-        if (!card.bodyClickable)
-            return;
-        root.requestClose();
-        card.invokeDefaultAction();
+        if (card && card.invokeDefaultAction)
+            card.invokeDefaultAction();
     }
 
     function dismissFocused() {
@@ -315,6 +307,12 @@ PanelWindow {
         sequence: "Enter"
         enabled: root.opened
         onActivated: root.activateFocused()
+    }
+
+    Shortcut {
+        sequence: "Space"
+        enabled: root.opened
+        onActivated: root.activateFocusedAction()
     }
 
     Shortcut {
@@ -610,12 +608,15 @@ PanelWindow {
                                     modelData.dismiss();
                                 } catch (e) {}
                             }
-                            // Activation (body click / Enter / action chip) — dismiss and close the center.
+                            // After ActionInvoked: close the center, then dismiss if still around.
                             onCloseRequested: {
+                                const notif = modelData;
                                 root.requestClose();
-                                try {
-                                    modelData.dismiss();
-                                } catch (e) {}
+                                Qt.callLater(() => {
+                                    try {
+                                        notif.dismiss();
+                                    } catch (e) {}
+                                });
                             }
                         }
                     }
