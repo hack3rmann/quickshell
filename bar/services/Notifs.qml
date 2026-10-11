@@ -37,6 +37,17 @@ Item {
         actionIconsSupported: true
         imageSupported: true
         inlineReplySupported: false
+
+        onNotification: notif => {
+            // tracked=false dismisses immediately — keep alive for toasts, then
+            // expire/dismiss when the floating toast goes away. Center filters
+            // out transient so they never persist in the notification area.
+            if (notif.transient && root.dnd)
+                return;
+            notif.tracked = true;
+            if (!root.dnd)
+                root.toastRequested(notif);
+        }
     }
 
     signal toastRequested(var notification)
