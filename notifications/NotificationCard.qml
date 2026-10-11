@@ -100,7 +100,9 @@ Rectangle {
         }
     }
 
-    // Toasts still track hover for scale/fill.
+    // Toasts still track hover for scale/fill and to pause auto-hide.
+    readonly property bool toastHovered: root.compact && toastHover.hovered
+
     HoverHandler {
         id: toastHover
         enabled: root.compact

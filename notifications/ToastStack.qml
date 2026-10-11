@@ -193,9 +193,11 @@ PanelWindow {
                 // Action invoke / body click — drop toast; expire if toast-only.
                 onCloseRequested: root.hideToast(model.notification)
 
+                // Pause while hovered so the toast can be read / acted on; full
+                // timeout restarts when the pointer leaves.
                 Timer {
                     interval: Notifs.timeoutMsFor(card.notification)
-                    running: interval > 0 && !!card.notification
+                    running: interval > 0 && !!card.notification && !card.toastHovered
                     repeat: false
                     onTriggered: root.hideToast(card.notification)
                 }
