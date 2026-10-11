@@ -7,7 +7,8 @@ Item {
     id: root
 
     readonly property int barCount: 14
-    // 0–7 levels shared by every bar Cava widget.
+    // Matches WaybarCava.sh ascii_max_range (0–maxLevel inclusive).
+    readonly property int maxLevel: 31
     property var levels: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     property bool active: false
 
@@ -27,12 +28,16 @@ Item {
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {
-                const chars = "▁▂▃▄▅▆▇█";
+                // "0;4;12;31;..." — ascii_max_range levels from cava.
+                const parts = data.trim().split(";");
                 const next = [];
-                for (let i = 0; i < data.length; i++) {
-                    const idx = chars.indexOf(data[i]);
-                    if (idx >= 0)
-                        next.push(idx);
+                for (let i = 0; i < parts.length; i++) {
+                    if (parts[i] === "")
+                        continue;
+                    const n = parseInt(parts[i], 10);
+                    if (isNaN(n))
+                        return;
+                    next.push(Math.max(0, Math.min(root.maxLevel, n)));
                 }
                 if (next.length !== root.barCount)
                     return;

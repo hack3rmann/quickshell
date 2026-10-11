@@ -44,8 +44,9 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: {
-                        const level = Math.max(0, Math.min(7, CavaService.levels[index] || 0));
-                        return Math.max(1, (level + 1) / 8 * Theme.barHeight);
+                        const max = CavaService.maxLevel;
+                        const level = Math.max(0, Math.min(max, CavaService.levels[index] || 0));
+                        return Math.max(1, (level + 1) / (max + 1) * Theme.barHeight);
                     }
                     color: Theme.text
                     radius: 0.5
