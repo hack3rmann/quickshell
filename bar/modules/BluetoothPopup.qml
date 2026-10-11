@@ -76,9 +76,8 @@ PanelWindow {
         const sw = root.screen.width;
         const w = Math.max(1, blurPad.width);
         let x = Math.round(g.x - root.screen.x);
-        // Same bar clearance as NotificationCenter.stackTop, plus an extra menuPad
-        // so the menus sit a touch lower than the center panel.
-        let y = Math.round(Theme.marginTop + Theme.barHeight + Theme.popupGap + Theme.menuPad * 2);
+        // Same bar clearance as NotificationCenter.stackTop.
+        let y = Math.round(Theme.marginTop + Theme.barHeight + Theme.popupGap + Theme.menuPad);
         x = Math.max(0, Math.min(x, Math.max(0, sw - w)));
         y = Math.max(0, y);
         root.panelX = x;
