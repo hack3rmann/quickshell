@@ -94,6 +94,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing
 
+            GammaDim {}
             Vpn {}
             Network {
                 screenName: root.screen ? root.screen.name : ""
