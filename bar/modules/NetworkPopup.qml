@@ -6,7 +6,7 @@ import Quickshell.Networking
 import Quickshell.Wayland
 import qs.bar
 
-PopupWindow {
+PanelWindow {
     id: root
 
     property var anchorItem: null
@@ -15,6 +15,9 @@ PopupWindow {
     property var pskTarget: null
     property int focusIndex: -1
     property int hoverIndex: -1
+    // Screen-local position under the bar button.
+    property int panelX: 0
+    property int panelY: 0
 
     readonly property var wifiDevice: {
         const devices = Networking.devices ? (Networking.devices.values || []) : [];
@@ -29,20 +32,37 @@ PopupWindow {
     readonly property real panelWidth: Math.round(320 * Theme.uiScale / 1.5)
     readonly property real listMaxHeight: Math.round(280 * Theme.uiScale / 1.5)
 
+    // Overlay layer-shell (not xdg_popup) so the menu clears fullscreen apps,
+    // matching launcher / notification center. Keys still come from MenuKeyGrab.
+    anchors {
+        left: true
+        top: true
+    }
+    margins {
+        left: root.panelX
+        top: root.panelY
+    }
+
+    implicitWidth: Math.max(1, blurPad.width)
+    implicitHeight: Math.max(1, blurPad.height)
     color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    focusable: false
     visible: false
-    // Keyboard comes from MenuKeyGrab; popup grab would steal keys and drop them.
-    grabFocus: false
 
-    anchor.item: root.anchorItem
-    anchor.edges: Edges.Bottom | Edges.Left
-    anchor.gravity: Edges.Bottom | Edges.Right
-    anchor.adjustment: PopupAdjustment.All
-    anchor.margins.bottom: -Theme.popupGap
+    WlrLayershell.namespace: "quickshell-wifi"
+    WlrLayershell.layer: WlrLayer.Overlay
 
-    // Size to the unscaled blur pad so blur matches the full panel, not a scaled reveal pose.
-    implicitWidth: blurPad.width
-    implicitHeight: blurPad.height
+    mask: root.visible ? panelMask : emptyMask
+
+    Region {
+        id: emptyMask
+    }
+
+    Region {
+        id: panelMask
+        item: blurPad
+    }
 
     property bool blurActive: false
     property int blurGen: 0
@@ -59,6 +79,20 @@ PopupWindow {
         radius: Theme.radius
     }
 
+    function reposition() {
+        if (!root.anchorItem || !root.screen)
+            return;
+        const g = root.anchorItem.mapToGlobal(0, 0);
+        const sw = root.screen.width;
+        const w = Math.max(1, blurPad.width);
+        let x = Math.round(g.x - root.screen.x);
+        let y = Math.round(g.y - root.screen.y + root.anchorItem.height + Theme.popupGap);
+        x = Math.max(0, Math.min(x, Math.max(0, sw - w)));
+        y = Math.max(0, y);
+        root.panelX = x;
+        root.panelY = y;
+    }
+
     function syncDismissHole() {
         if (!root.isOpen || blurPad.width <= 0 || blurPad.height <= 0) {
             BarMenus.clearDismissRect();
@@ -73,6 +107,7 @@ PopupWindow {
             return;
         closeTimer.stop();
         root.resetFocus();
+        root.reposition();
         root.visible = true;
         root.isOpen = true;
         root.blurActive = true;
@@ -80,6 +115,11 @@ PopupWindow {
         reveal.show();
         dismissSync.restart();
         dismissSyncLate.restart();
+        // Size may settle after first map — reclamp once.
+        Qt.callLater(() => {
+            if (root.isOpen)
+                root.reposition();
+        });
     }
 
     function close() {
@@ -259,11 +299,6 @@ PopupWindow {
         onTriggered: root.syncDismissHole()
     }
 
-    onXChanged: if (root.isOpen)
-        dismissSync.restart()
-    onYChanged: if (root.isOpen)
-        dismissSync.restart()
-
     readonly property var sortedNetworks: {
         const dev = root.wifiDevice;
         const raw = dev && dev.networks ? (dev.networks.values || []) : [];
@@ -357,19 +392,19 @@ PopupWindow {
         onWidthChanged: {
             if (root.blurActive)
                 root.blurGen++;
-            if (root.isOpen)
+            if (root.isOpen) {
+                root.reposition();
                 dismissSync.restart();
+            }
         }
         onHeightChanged: {
             if (root.blurActive)
                 root.blurGen++;
-            if (root.isOpen)
+            if (root.isOpen) {
+                root.reposition();
                 dismissSync.restart();
+            }
         }
-        onXChanged: if (root.isOpen)
-            dismissSync.restart()
-        onYChanged: if (root.isOpen)
-            dismissSync.restart()
 
         PopupReveal {
             id: reveal

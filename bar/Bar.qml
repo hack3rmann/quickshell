@@ -97,9 +97,11 @@ PanelWindow {
             Vpn {}
             Network {
                 screenName: root.screen ? root.screen.name : ""
+                hostScreen: root.screen
             }
             Bluetooth {
                 screenName: root.screen ? root.screen.name : ""
+                hostScreen: root.screen
             }
             Sep {
                 mark: "|"

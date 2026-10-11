@@ -9,6 +9,7 @@ Item {
     implicitHeight: Theme.barHeight
 
     property string screenName: ""
+    property var hostScreen: null
     readonly property bool menuOpen: popup.isOpen
 
     HoverHandler {
@@ -92,6 +93,7 @@ Item {
 
     BluetoothPopup {
         id: popup
+        screen: root.hostScreen
         anchorItem: hit
         screenName: root.screenName
     }

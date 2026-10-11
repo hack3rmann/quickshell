@@ -9,6 +9,7 @@ Item {
     implicitHeight: Theme.barHeight
 
     property string screenName: ""
+    property var hostScreen: null
     readonly property bool menuOpen: popup.isOpen
 
     HoverHandler {
@@ -120,6 +121,7 @@ Item {
 
     NetworkPopup {
         id: popup
+        screen: root.hostScreen
         anchorItem: hit
         screenName: root.screenName
     }
