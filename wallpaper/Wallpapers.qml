@@ -131,6 +131,20 @@ Item {
 
     readonly property string wallustScript: Quickshell.env("HOME") + "/dotfiles/scripts/perl/WallustWallpaper.pm"
 
+    function paletteStillFor(index) {
+        const item = root.itemAt(index);
+        if (!item || !item.path)
+            return "";
+        const mapped = root.thumbUrlFor(item.path, "");
+        if (mapped)
+            return mapped.replace(/^file:\/\//, "");
+        if (item.thumbUrl)
+            return String(item.thumbUrl).replace(/^file:\/\//, "");
+        if (item.thumb)
+            return item.thumb;
+        return "";
+    }
+
     function apply(index, allMonitors) {
         const path = root.resolvePath(index);
         if (!path)
@@ -144,8 +158,12 @@ Item {
             else
                 Quickshell.execDetached(["waywe", "show", path, "--dont-wait"]);
         }
-        // Fire-and-forget: regenerate niri border gradient from this wallpaper.
-        Quickshell.execDetached([root.wallustScript, path]);
+        // Regenerate theme colors from the picker thumbnail (no waywe preview).
+        const still = root.paletteStillFor(index);
+        if (still)
+            Quickshell.execDetached([root.wallustScript, path, still]);
+        else
+            Quickshell.execDetached([root.wallustScript, path]);
         root.close();
     }
 
