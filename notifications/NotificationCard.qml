@@ -154,6 +154,28 @@ Rectangle {
         return Theme.iconCandidates("preferences-system-notifications-symbolic");
     }
 
+    // Notifications often ship HTML entities even when we strip tags for PlainText.
+    function decodeEntities(s) {
+        let t = String(s || "");
+        t = t.replace(/&nbsp;/g, " ");
+        t = t.replace(/&quot;/g, "\"");
+        t = t.replace(/&apos;/g, "'");
+        t = t.replace(/&#39;/g, "'");
+        t = t.replace(/&lt;/g, "<");
+        t = t.replace(/&gt;/g, ">");
+        t = t.replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+        t = t.replace(/&#([0-9]+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+        t = t.replace(/&amp;/g, "&");
+        return t;
+    }
+
+    function plainNotifText(s, stripTags) {
+        let t = String(s || "");
+        if (stripTags)
+            t = t.replace(/<[^>]+>/g, "");
+        return root.decodeEntities(t);
+    }
+
     Column {
         id: content
         x: root.cardPad
@@ -198,7 +220,7 @@ Rectangle {
                     width: parent.width
                     visible: text.length > 0
                     height: visible ? implicitHeight : 0
-                    text: root.notification ? (root.notification.summary || "") : ""
+                    text: root.plainNotifText(root.notification ? root.notification.summary : "", false)
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -212,10 +234,7 @@ Rectangle {
                     visible: !!(root.notification && root.notification.body)
                     height: visible ? implicitHeight : 0
                     width: parent.width
-                    text: {
-                        const b = root.notification ? (root.notification.body || "") : "";
-                        return String(b).replace(/<[^>]+>/g, "");
-                    }
+                    text: root.plainNotifText(root.notification ? root.notification.body : "", true)
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     maximumLineCount: compact ? 3 : 5
