@@ -41,9 +41,13 @@ Column {
         font.bold: true
     }
 
+    // Drop the dbusmenu ref while closed. A permanent opener skips Quickshell's
+    // reopen refresh, so Telegram's label stays stale (no LayoutUpdated).
+    property bool holdMenu: false
+
     QsMenuOpener {
         id: opener
-        menu: root.menuHandle
+        menu: root.holdMenu ? root.menuHandle : null
     }
 
     Repeater {

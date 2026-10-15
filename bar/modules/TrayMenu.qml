@@ -44,6 +44,9 @@ PopupWindow {
         if (!root.menu || !root.anchorItem)
             return;
         closeTimer.stop();
+        // Re-acquire the menu so Quickshell fetches a fresh layout
+        // (apps like Telegram change labels without LayoutUpdated).
+        list.holdMenu = true;
         root.visible = true;
         root.isOpen = true;
         root.blurActive = true;
@@ -56,6 +59,7 @@ PopupWindow {
             return;
         root.isOpen = false;
         root.blurActive = false;
+        list.holdMenu = false;
         reveal.hide();
         closeTimer.restart();
     }
@@ -68,6 +72,7 @@ PopupWindow {
         if (root.isOpen)
             root.isOpen = false;
         root.blurActive = false;
+        list.holdMenu = false;
     }
 
     Timer {

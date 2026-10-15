@@ -131,6 +131,7 @@ Item {
 
     readonly property string wallustScript: Quickshell.env("HOME") + "/dotfiles/scripts/perl/WallustWallpaper.pm"
 
+    // Only return a still path that should already exist on disk (never the pending .2560 target).
     function paletteStillFor(index) {
         const item = root.itemAt(index);
         if (!item || !item.path)
@@ -140,8 +141,6 @@ Item {
             return mapped.replace(/^file:\/\//, "");
         if (item.thumbUrl)
             return String(item.thumbUrl).replace(/^file:\/\//, "");
-        if (item.thumb)
-            return item.thumb;
         return "";
     }
 
@@ -158,7 +157,7 @@ Item {
             else
                 Quickshell.execDetached(["waywe", "show", path, "--dont-wait"]);
         }
-        // Regenerate theme colors from the picker thumbnail (no waywe preview).
+        // Regenerate theme colors from the picker thumbnail; script falls back if missing.
         const still = root.paletteStillFor(index);
         if (still)
             Quickshell.execDetached([root.wallustScript, path, still]);
