@@ -10,8 +10,9 @@ MouseArea {
     cursorShape: Qt.PointingHandCursor
     hoverEnabled: true
 
-    // NM OpenVPN profile name (see /usr/bin/vpn) — no secrets here.
-    readonly property string connectionName: "svarov"
+    // NM OpenVPN profile name — no secrets here. Defaults to svarov.
+    property string connectionName: "svarov"
+    property string glyph: "󰒍"
     property bool active: false
     property bool busy: false
 
@@ -74,7 +75,7 @@ MouseArea {
     BarText {
         id: label
         anchors.centerIn: parent
-        text: "󰒍"
+        text: root.glyph
         color: root.active ? Theme.text : Theme.muted
         scale: root.pressed ? Theme.pressScale : (root.containsMouse ? Theme.hoverScale : 1.0)
         opacity: root.busy ? 0.6 : 1.0

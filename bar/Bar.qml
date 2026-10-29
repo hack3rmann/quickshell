@@ -96,6 +96,10 @@ PanelWindow {
 
             GammaDim {}
             Vpn {}
+            Vpn {
+                connectionName: "graphics-vpn"
+                glyph: "󰖂"
+            }
             Network {
                 screenName: root.screen ? root.screen.name : ""
                 hostScreen: root.screen
