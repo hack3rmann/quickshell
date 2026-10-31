@@ -94,12 +94,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacing
 
-            GammaDim {}
-            Vpn {}
-            Vpn {
-                connectionName: "graphics-vpn"
-                glyph: "󰖂"
-            }
+            ControlsDrawer {}
             Network {
                 screenName: root.screen ? root.screen.name : ""
                 hostScreen: root.screen
