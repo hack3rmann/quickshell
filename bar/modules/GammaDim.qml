@@ -12,6 +12,7 @@ MouseArea {
 
     property bool active: false
     property bool busy: false
+    signal activated
 
     onClicked: {
         if (root.busy)
@@ -26,6 +27,7 @@ MouseArea {
             ]);
         }
         refreshKick.restart();
+        root.activated();
     }
 
     function refresh() {

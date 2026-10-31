@@ -48,14 +48,17 @@ RowLayout {
 
         GammaDim {
             id: gamma
+            onActivated: root.expanded = false
         }
         Vpn {
             id: svarov
+            onActivated: root.expanded = false
         }
         Vpn {
             id: graphics
             connectionName: "graphics-vpn"
             glyph: "󰖂"
+            onActivated: root.expanded = false
         }
     }
 }

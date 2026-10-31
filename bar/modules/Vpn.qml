@@ -15,6 +15,7 @@ MouseArea {
     property string glyph: "󰒍"
     property bool active: false
     property bool busy: false
+    signal activated
 
     onClicked: {
         if (root.busy)
@@ -25,6 +26,7 @@ MouseArea {
         ]);
         // Re-probe shortly after NM settles.
         refreshKick.restart();
+        root.activated();
     }
 
     function refresh() {
