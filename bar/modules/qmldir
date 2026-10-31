@@ -14,6 +14,7 @@ Clock 1.0 Clock.qml
 Workspaces 1.0 Workspaces.qml
 GammaDim 1.0 GammaDim.qml
 Vpn 1.0 Vpn.qml
+ControlsDrawer 1.0 ControlsDrawer.qml
 Network 1.0 Network.qml
 NetworkPopup 1.0 NetworkPopup.qml
 Bluetooth 1.0 Bluetooth.qml
