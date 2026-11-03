@@ -9,22 +9,31 @@ MouseArea {
     implicitHeight: Theme.barHeight
     cursorShape: Qt.PointingHandCursor
     hoverEnabled: true
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
 
     property bool active: false
     property bool busy: false
     signal activated
 
-    onClicked: {
+    function startDim(brightness) {
+        Quickshell.execDetached([
+            "sh", "-c",
+            "gammastep -x >/dev/null 2>&1; pkill -x gammastep >/dev/null 2>&1; " +
+            "exec gammastep -m wayland -l 0:0 -t 6500:6500 -r -b " + String(brightness)
+        ]);
+    }
+
+    onClicked: mouse => {
         if (root.busy)
             return;
         root.busy = true;
-        if (root.active) {
+        if (mouse.button === Qt.RightButton) {
+            root.startDim(0.3);
+        } else if (root.active) {
             Quickshell.execDetached(["gammastep", "-x"]);
             Quickshell.execDetached(["pkill", "-x", "gammastep"]);
         } else {
-            Quickshell.execDetached([
-                "gammastep", "-m", "wayland", "-l", "0:0", "-t", "6500:6500", "-r", "-b", "0.1"
-            ]);
+            root.startDim(0.1);
         }
         refreshKick.restart();
         root.activated();
