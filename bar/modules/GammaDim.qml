@@ -15,12 +15,19 @@ MouseArea {
     property bool busy: false
     signal activated
 
+    // gammastep -x blocks until killed on this compositor, so never wait on it
+    // before starting. pkill the daemon, then start; use a timed -x only when stopping.
     function startDim(brightness) {
         Quickshell.execDetached([
             "sh", "-c",
-            "gammastep -x >/dev/null 2>&1; pkill -x gammastep >/dev/null 2>&1; " +
-            "exec gammastep -m wayland -l 0:0 -t 6500:6500 -r -b " + String(brightness)
+            "pkill -x gammastep >/dev/null 2>&1; sleep 0.1; " +
+            "exec gammastep -m wayland -l 0:0 -t 6500:6500 -P -r -b " + String(brightness)
         ]);
+    }
+
+    function stopDim() {
+        Quickshell.execDetached(["pkill", "-x", "gammastep"]);
+        Quickshell.execDetached(["timeout", "0.3", "gammastep", "-x"]);
     }
 
     onClicked: mouse => {
@@ -30,8 +37,7 @@ MouseArea {
         if (mouse.button === Qt.RightButton) {
             root.startDim(0.3);
         } else if (root.active) {
-            Quickshell.execDetached(["gammastep", "-x"]);
-            Quickshell.execDetached(["pkill", "-x", "gammastep"]);
+            root.stopDim();
         } else {
             root.startDim(0.1);
         }
