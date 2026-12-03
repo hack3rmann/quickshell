@@ -121,10 +121,9 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
-                        ResolvedIcon {
-                            id: trayIcon
+                        TrayIcon {
                             anchors.centerIn: parent
-                            candidates: Theme.iconCandidates(trayItem.modelData.icon)
+                            icon: trayItem.modelData.icon
                             implicitSize: Math.round(Theme.barHeight * 0.85)
                             opacity: trayItem.containsMouse ? 1 : 0.85
                             scale: trayItem.pressed ? Theme.pressScale : (trayItem.containsMouse ? Theme.hoverScale : 1.0)
