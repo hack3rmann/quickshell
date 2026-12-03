@@ -50,6 +50,14 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "gameMode"
+
+        function toggle(): void {
+            GameMode.enabled = !GameMode.enabled;
+        }
+    }
+
+    IpcHandler {
         target: "launcher"
 
         function toggle(): void {

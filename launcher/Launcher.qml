@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import qs.bar
 import qs.launcher
 
 PanelWindow {
@@ -244,14 +245,14 @@ PanelWindow {
 
         Behavior on height {
             NumberAnimation {
-                duration: 160
+                duration: Theme.motionDuration(160)
                 easing.type: Easing.OutBack
             }
         }
 
         Behavior on opacity {
             NumberAnimation {
-                duration: 120
+                duration: Theme.motionDuration(120)
                 easing.type: Easing.OutCubic
             }
         }

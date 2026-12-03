@@ -5,6 +5,7 @@ singleton Niri 1.0 services/Niri.qml
 singleton SysStats 1.0 services/SysStats.qml
 singleton Notifs 1.0 services/Notifs.qml
 singleton BarMenus 1.0 services/BarMenus.qml
+singleton GameMode 1.0 services/GameMode.qml
 singleton CavaService 1.0 services/CavaService.qml
 Bar 1.0 Bar.qml
 

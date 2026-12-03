@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.bar
 
 QtObject {
     readonly property real uiScale: 1.8
@@ -174,17 +175,21 @@ QtObject {
     readonly property int popupGap: Math.round(6 * uiScale / 1.5)
 
     // Motion
-    readonly property int animFast: 140
-    readonly property int animNormal: 260
-    readonly property int animSlow: 420
-    readonly property int animDrawer: 500
-    readonly property int animCavaBar: 55
+    function motionDuration(ms: int): int {
+        return GameMode.enabled ? 0 : ms;
+    }
+
+    readonly property int animFast: motionDuration(140)
+    readonly property int animNormal: motionDuration(260)
+    readonly property int animSlow: motionDuration(420)
+    readonly property int animDrawer: motionDuration(500)
+    readonly property int animCavaBar: motionDuration(55)
     // Shared popup open/close (notification center chrome).
-    readonly property int animPopup: 260
+    readonly property int animPopup: motionDuration(260)
     readonly property real popupSlide: 16
     readonly property real popupScaleFrom: 0.96
     // Toast card enter/exit — short punch, not a slow drift.
-    readonly property int animToast: 160
+    readonly property int animToast: motionDuration(160)
     readonly property real toastSlide: 10
     readonly property real toastScaleFrom: 0.88
     readonly property real hoverScale: 1.12

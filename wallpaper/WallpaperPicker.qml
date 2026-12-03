@@ -226,6 +226,7 @@ PanelWindow {
                     pathItemCount: root.layoutFrozen ? root.frozenPathCount : 7
                     preferredHighlightBegin: 0.5
                     preferredHighlightEnd: 0.5
+                    highlightMoveDuration: Theme.motionDuration(300)
                     highlightRangeMode: PathView.StrictlyEnforceRange
                     snapMode: PathView.SnapToItem
                     interactive: false

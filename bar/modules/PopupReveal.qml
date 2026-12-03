@@ -43,7 +43,10 @@ Item {
         resetClosed();
         // Defer one frame so PopupWindow can map before the anim runs —
         // otherwise open looks like a snap / skipped reveal.
-        showDelay.restart();
+        if (GameMode.enabled)
+            openAnim.start();
+        else
+            showDelay.restart();
     }
 
     function hide() {

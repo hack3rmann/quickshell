@@ -2,14 +2,15 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.bar
 
 Item {
     id: root
 
     readonly property int barCount: 14
-    // Matches WaybarCava.sh ascii_max_range (0–maxLevel inclusive).
+    // Matches cava.conf ascii_max_range (0–maxLevel inclusive).
     readonly property int maxLevel: 31
-    property var levels: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    property var levels: []
     property bool active: false
 
     function levelsSilent(lv) {
@@ -20,14 +21,27 @@ Item {
         return true;
     }
 
+    Connections {
+        target: GameMode
+        function onEnabledChanged() {
+            if (GameMode.enabled) {
+                hideTimer.stop();
+                root.active = false;
+                root.levels = [];
+            }
+        }
+    }
+
     // One cava for the whole shell — two pulse captures race and one freezes.
     Process {
         id: cavaProc
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/WaybarCava.sh"]
-        running: true
+        command: ["cava", "-p", Quickshell.shellPath("bar/services/cava.conf")]
+        running: !GameMode.enabled
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {
+                if (GameMode.enabled)
+                    return;
                 // "0;4;12;31;..." — ascii_max_range levels from cava.
                 const parts = data.trim().split(";");
                 const next = [];

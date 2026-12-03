@@ -21,13 +21,14 @@ MouseArea {
 
     SystemClock {
         id: clock
-        precision: SystemClock.Seconds
+        precision: GameMode.enabled ? SystemClock.Minutes : SystemClock.Seconds
     }
 
     BarText {
         id: label
         anchors.centerIn: parent
         scale: root.pressed ? Theme.pressScale : (root.containsMouse ? Theme.hoverScale : 1.0)
-        text: root.longFormat ? Qt.formatDateTime(clock.date, "HH:mm  yyyy, dd MMMM, dddd") : Qt.formatDateTime(clock.date, "HH:mm:ss")
+        text: Qt.formatDateTime(clock.date, root.longFormat ? "HH:mm  yyyy, dd MMMM, dddd"
+                                                          : (GameMode.enabled ? "HH:mm" : "HH:mm:ss"))
     }
 }

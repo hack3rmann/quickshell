@@ -641,7 +641,7 @@ PanelWindow {
                 property int phase: 0
 
                 Timer {
-                    running: scanDots.visible
+                    running: scanDots.visible && !GameMode.enabled
                     interval: 320
                     repeat: true
                     onTriggered: scanDots.phase = (scanDots.phase + 1) % 3
