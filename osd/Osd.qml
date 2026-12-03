@@ -10,6 +10,8 @@ Item {
     property int value: 0
     property bool muted: false
     property bool dragging: false
+    property bool hovered: false
+    readonly property bool autoHidePaused: root.dragging || (root.kind === "volume" && root.hovered)
     // 150% track unlocked by dragging past 100%; cleared when the OSD hides.
     property bool volumeExpanded: false
 
@@ -59,23 +61,28 @@ Item {
 
     function beginDrag() {
         root.dragging = true;
-        hideTimer.stop();
         root.showing = true;
     }
 
     function endDrag() {
         root.dragging = false;
-        root.reveal();
+    }
+
+    onAutoHidePausedChanged: {
+        if (root.autoHidePaused)
+            hideTimer.stop();
+        else if (root.showing)
+            hideTimer.restart();
     }
 
     function reveal() {
         root.showing = true;
-        if (!root.dragging)
+        if (!root.autoHidePaused)
             hideTimer.restart();
     }
 
     function hide() {
-        if (root.dragging)
+        if (root.autoHidePaused)
             return;
         root.showing = false;
         root.volumeExpanded = false;

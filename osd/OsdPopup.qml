@@ -8,6 +8,7 @@ import qs.osd
 PanelWindow {
     id: root
 
+    readonly property bool hovered: root.visible && pillHover.hovered
     readonly property real basePillWidth: Math.round(280 * Theme.uiScale / 1.5)
     // Grow to the right when boost scale unlocks so the 100% point stays put under the cursor.
     readonly property real pillWidth: root.basePillWidth * (Osd.kind === "volume" && Osd.volumeExpanded ? 1.5 : 1)
@@ -140,6 +141,10 @@ PanelWindow {
         opacity: Osd.showing ? 1 : 0
         scale: Osd.showing ? 1 : Theme.toastScaleFrom
         transformOrigin: Item.Bottom
+
+        HoverHandler {
+            id: pillHover
+        }
 
         Behavior on width {
             NumberAnimation {

@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma IconTheme Adwaita
+import QtQml
 import Quickshell
 import Quickshell.Io
 import qs.launcher
@@ -169,12 +170,19 @@ ShellRoot {
 
     // Volume / brightness OSD on every monitor (bottom-center).
     Variants {
+        id: osdPopups
         model: Quickshell.screens
 
         OsdPopup {
             required property var modelData
             screen: modelData
         }
+    }
+
+    Binding {
+        target: Osd
+        property: "hovered"
+        value: osdPopups.instances.some(popup => popup.hovered)
     }
 
     // Notification center centered under the bar on the focused output.
